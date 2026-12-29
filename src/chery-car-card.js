@@ -10,25 +10,12 @@
   const num = v => v !== null && v !== undefined && String(v).trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null;
   const pos = v => v !== null && v > 0;
   const states = (v) => Array.isArray(v) ? v : v ? [v] : [];
-  const FIND = {
-    battery:['sensor:battery','sensor:battery_level','sensor:battery_pct','sensor:soc'],
-    range:['sensor:battery_range','sensor:range','sensor:electric_range'],
-    consumption:['sensor:consumption','sensor:power_consumption','sensor:energy_consumption'],
-    energy_left:['sensor:energy_left','sensor:remaining_energy'],
-    charge_power:['sensor:charge_power','sensor:charging_power'],
-    charge_remaining:['sensor:charging_remaining','sensor:charge_remaining','sensor:charging_time_remaining'],
-    connector:['sensor:charging_connector','sensor:connector_type','sensor:charging_type'],
-    charging:['binary_sensor:charging','binary_sensor:is_charging'],
-    charging_status:['sensor:charging_status','sensor:charge_status'],
-    plugged_in:['binary_sensor:plugged_in','binary_sensor:charging_connected'],
-    at_home:['binary_sensor:at_home'],
-    speed:['sensor:speed'],moving:['binary_sensor:moving'],ignition:['binary_sensor:ignition'],
-    hv_state:['sensor:hv_state'],odometer:['sensor:odometer'],last_reading:['sensor:last_reading'],
-    lock:['lock:lock','binary_sensor:lock'],boot:['cover:liftgate','binary_sensor:liftgate'],
-    air_con:['climate:climate','climate:ac','binary_sensor:ac_compressor']
-  };
-  const DOORS=['binary_sensor:door','binary_sensor:door_driver','binary_sensor:door_passenger',...['front_left','front_right','rear_left','rear_right'].map(w=>'binary_sensor:door_'+w)];
-  const WINDOWS=['cover:windows','binary_sensor:windows',...['front_left','front_right','rear_left','rear_right'].flatMap(w=>['cover:window_'+w,'binary_sensor:window_'+w])];
+  const ROLES={battery:'battery',range:'range',consumption:'consumption',energy_left:'energy_left',charge_power:'charge_power',
+    charge_remaining:'charge_remaining',connector:'connector',charging:'charging',charging_status:'charging_status',plugged_in:'plugged_in',
+    at_home:'at_home',speed:'speed',moving:'moving',ignition:'ignition',hv_state:'hv_state',odometer:'odometer',last_reading:'last_reading',
+    lock:'lock',boot:'boot',air_con:'climate'};
+  const DOORS=['doors','door_driver','door_passenger',...vehicleDiscovery.positions.map(p=>'door_'+p)];
+  const WINDOWS=['windows',...vehicleDiscovery.positions.map(p=>'window_'+p)];
   const OPTIONS=['charger_power','volts','amps','charged','message','toggle','location','range_entity','charge_target'];
   const MODES=['vehicle','external','consumption','fixed'];
   const POWER_MODES=['auto','vehicle','external','estimated'];
@@ -106,22 +93,21 @@
     disconnectedCallback(){clearInterval(this._timer);}
     find(){
       const own=this._c.entities||{};
-      const reg=Object.entries(this._hass.entities||{}).map(([id,e])=>({...e,entity_id:e.entity_id||id}))
-        .filter(e=>!e.disabled_by && /car[_-]?linko/i.test(e.platform||''));
-      const candidates=new Set(reg.filter(e=>e.device_id && e.entity_id.startsWith('sensor.') &&
-        FIND.battery.includes('sensor:'+e.translation_key)).map(e=>e.device_id));
+      const reg=vehicleDiscovery.registry(this._hass).filter(e=>e.carlinko);
+      const candidates=vehicleDiscovery.vehicles(reg,['battery'],true);
       const explicit=this._c.device||this._c.device_id;
-      this._multiple=!explicit && candidates.size>1;
-      const only=candidates.size===1 ? [...candidates][0] : null;
+      this._multiple=!explicit && candidates.length>1;
+      const only=candidates.length===1 ? candidates[0] : null;
       const batteryDevice=reg.find(e=>e.entity_id===own.battery)?.device_id;
       const dev=this._device=explicit || (batteryDevice && batteryDevice!==only ? null : only);
       const mine=dev?reg.filter(e=>e.device_id===dev):[];
-      const pick=w=>{const [d,k]=w.split(':');return mine.find(e=>e.translation_key===k&&e.entity_id.startsWith(d+'.')&&!e.disabled_by)?.entity_id;};
+      // This card shows readings without a review step, so it trusts translation keys only.
+      const pick=role=>vehicleDiscovery.matches(mine,role,true);
       this._e={};
-      for(const [k,w] of Object.entries(FIND))this._e[k]=Object.hasOwn(own,k)?own[k]:w.map(pick).find(Boolean);
+      for(const [k,role] of Object.entries(ROLES))this._e[k]=Object.hasOwn(own,k)?own[k]:pick(role)[0];
       for(const k of OPTIONS)this._e[k]=Object.hasOwn(own,k)?own[k]:this._c[k];
-      this._doors=Object.hasOwn(own,'doors')?states(own.doors):DOORS.map(pick).filter(Boolean);
-      this._windows=Object.hasOwn(own,'windows')?states(own.windows):WINDOWS.map(pick).filter(Boolean);
+      this._doors=Object.hasOwn(own,'doors')?states(own.doors):[...new Set(DOORS.flatMap(pick))];
+      this._windows=Object.hasOwn(own,'windows')?states(own.windows):[...new Set(WINDOWS.flatMap(pick))];
       this._tiles=(this._c.tiles||[]).filter(t=>t&&typeof t.entity==='string');
       this._consumptionTiles=(this._c.consumption_tiles||[]).filter(t=>t&&typeof t.entity==='string'&&t.entity);
       this._all=[...new Set([...Object.values(this._e),...this._doors,...this._windows,...this._tiles.map(t=>t.entity),...this._consumptionTiles.map(t=>t.entity),'sun.sun'].filter(Boolean))];
@@ -471,7 +457,7 @@
       });
     }
     updateDiscovery(c,resolved){
-      const overrides=[...Object.keys(FIND),"doors","windows"].filter(key=>Object.hasOwn(c.entities||{},key));
+      const overrides=[...Object.keys(ROLES),"doors","windows"].filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
       restore.onclick=()=>{

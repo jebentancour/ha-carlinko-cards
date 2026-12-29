@@ -300,6 +300,107 @@ const vehiclePacks = (() => {
   };
 })();
 
+// Vehicle entities shared by every card. Each card asks for the roles it needs.
+const vehicleDiscovery = (() => {
+  const positions = ['front_left', 'front_right', 'rear_left', 'rear_right'];
+  const short = ['fl', 'fr', 'rl', 'rr'];
+  const role = (domains, aliases, keys = []) => ({ domains, aliases, keys });
+  const sensor = ['sensor'], state = ['binary_sensor', 'sensor', 'switch'], opening = ['cover', 'binary_sensor', 'sensor'];
+
+  // aliases match a translation key, an entity ID or its suffix, in order of preference.
+  // keys match a translation key only, for names that are ambiguous as a suffix:
+  // 'battery' would also match a 12 V battery, and 'range' a WLTP range.
+  const roles = {
+    battery: role(sensor, ['battery_level', 'battery_pct', 'soc', 'battery_soc', 'state_of_charge', 'traction_battery_soc', 'battery_percentage'], ['battery']),
+    range: role(sensor, [], ['battery_range', 'range', 'electric_range']),
+    consumption: role(sensor, [], ['consumption', 'power_consumption', 'energy_consumption']),
+    energy_left: role(sensor, [], ['energy_left', 'remaining_energy']),
+    charge_power: role(sensor, [], ['charge_power', 'charging_power']),
+    charge_remaining: role(sensor, [], ['charging_remaining', 'charge_remaining', 'charging_time_remaining']),
+    connector: role(sensor, [], ['charging_connector', 'connector_type', 'charging_type']),
+    charging: role(['binary_sensor'], [], ['charging', 'is_charging']),
+    charging_status: role(sensor, [], ['charging_status', 'charge_status']),
+    // Prefers the detailed status, because a charging binary sensor can mean connected.
+    charging_activity: role(state, ['charging_status', 'charging_state', 'is_charging', 'charging', 'charge_status', 'charge_state']),
+    plugged_in: role(['binary_sensor'], [], ['plugged_in', 'charging_connected']),
+    at_home: role(['binary_sensor'], [], ['at_home']),
+    location: role(['binary_sensor', 'device_tracker', 'sensor'], ['at_home', 'ble_at_home', 'home_away', 'location']),
+    speed: role(sensor, ['speed', 'vehicle_speed', 'current_speed']),
+    moving: role(['binary_sensor'], [], ['moving']),
+    ignition: role(state, ['ignition', 'ignition_state', 'ignition_status', 'hv_ready', 'vehicle_ready', 'ready', 'power_state']),
+    hv_state: role(sensor, [], ['hv_state']),
+    odometer: role(sensor, ['odometer', 'total_mileage', 'total_distance', 'mileage']),
+    last_reading: role(sensor, ['last_reading', 'last_update', 'last_updated']),
+    lock: role(['lock', 'binary_sensor', 'sensor'], ['lock', 'door_lock', 'central_lock', 'vehicle_lock', 'lock_status']),
+    boot: role(opening, ['liftgate', 'boot', 'trunk', 'tailgate', 'boot_open', 'trunk_open']),
+    climate: role(['climate', 'binary_sensor', 'switch', 'sensor'], ['climate', 'ac', 'air_con', 'air_conditioning', 'ac_compressor']),
+    voltage: role(sensor, ['volt12', '12v_battery', 'battery_12v_voltage', '12v_battery_voltage', 'auxiliary_battery_voltage', 'battery_voltage', '12v_voltage', 'aux_battery_voltage', 'low_voltage_battery', 'low_voltage_battery_voltage', 'battery_12v']),
+    doors: role(opening, ['door', 'doors', 'door_open', 'doors_open']),
+    door_driver: role(opening, [], ['door_driver']),
+    door_passenger: role(opening, [], ['door_passenger']),
+    windows: role(opening, ['windows', 'window', 'windows_open', 'window_open'])
+  };
+  positions.forEach((p, i) => {
+    const q = short[i], reversed = p.split('_').reverse().join('_');
+    const tyre = (name, extra = []) => role(sensor, [
+      'tyre_' + name + '_' + p, 'tire_' + name + '_' + p, ...extra.flatMap(x => ['tyre_' + x + '_' + p, 'tire_' + x + '_' + p]),
+      p + '_tyre_' + name, p + '_tire_' + name, name + '_' + p, 'tyre_' + p + '_' + name, 'tire_' + p + '_' + name,
+      'tyre_' + name + '_' + q, 'tire_' + name + '_' + q, 'tpms_' + p + '_' + name,
+      'tyre_' + name + '_' + reversed, 'tire_' + name + '_' + reversed, p + '_' + name
+    ]);
+    roles['pressure_' + p] = tyre('pressure');
+    roles['temperature_' + p] = tyre('temperature', ['temp']);
+    roles['tyre_state_' + p] = role(sensor, ['tyre_' + p + '_state', 'tire_' + p + '_state', 'tyre_' + p + '_status', 'tire_' + p + '_status']);
+    roles['door_' + p] = role(opening, ['door_' + p, p + '_door', 'door_' + q, 'door_' + reversed, p + '_door_open', ...(['door_driver_left', 'door_driver_right'][i] ? [['door_driver_left', 'door_driver_right'][i]] : [])]);
+    roles['window_' + p] = role(opening, ['window_' + p, p + '_window', 'window_' + q, 'window_' + reversed, p + '_window_open']);
+  });
+
+  const clean = value => String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+  function registry(hass) {
+    return Object.entries(hass.entities || {}).map(([id, entry]) => {
+      const entity_id = entry.entity_id || id, [domain, name] = entity_id.split('.');
+      return { entity_id, domain, name: clean(name), key: clean(entry.translation_key), device_id: entry.device_id,
+        disabled: !!entry.disabled_by, carlinko: /car[_-]?linko/i.test(entry.platform || '') };
+    }).filter(entry => !entry.disabled);
+  }
+
+  // Every match for a role, best first. With exact, only translation keys count.
+  function matches(entries, name, exact = false) {
+    const { domains, aliases, keys } = roles[name];
+    const pool = domains.flatMap(domain => entries.filter(entry => entry.domain === domain));
+    const found = keys.flatMap(key => pool.filter(entry => entry.key === key));
+    for (const alias of aliases) {
+      found.push(...pool.filter(entry => entry.key === alias));
+      if (!exact) found.push(...pool.filter(entry => entry.name === alias || entry.name.endsWith('_' + alias)));
+    }
+    return [...new Set(found.map(entry => entry.entity_id))];
+  }
+
+  // CarLinko devices that have at least one of the roles.
+  function vehicles(entries, names, exact = false) {
+    const own = entries.filter(entry => entry.carlinko && entry.device_id);
+    const ids = new Set(names.flatMap(name => matches(own, name, exact)));
+    return [...new Set(own.filter(entry => ids.has(entry.entity_id)).map(entry => entry.device_id))];
+  }
+
+  // wanted maps each card field to a role. Configured entities always win.
+  function resolve(hass, config, wanted) {
+    const entries = registry(hass), found = vehicles(entries, Object.values(wanted));
+    const explicit = config.device || config.device_id;
+    const device = explicit || (found.length === 1 ? found[0] : null);
+    const pool = device ? entries.filter(entry => entry.device_id === device) : [];
+    const out = {};
+    for (const [field, name] of Object.entries(wanted)) {
+      const id = Object.hasOwn(config.entities || {}, field) ? config.entities[field] : matches(pool, name)[0];
+      if (id !== undefined || Object.hasOwn(config.entities || {}, field)) out[field] = id;
+    }
+    return { out, device, multiple: !explicit && found.length > 1 };
+  }
+
+  return { positions, registry, matches, vehicles, resolve };
+})();
+
 // Card registrations
 /* Chery car card for Home Assistant. Version 2.9, 27 Dec 2026. Free to use and change.
  * One file, pictures included. It loads nothing from the internet and sends nothing anywhere.
@@ -313,25 +414,12 @@ const vehiclePacks = (() => {
   const num = v => v !== null && v !== undefined && String(v).trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null;
   const pos = v => v !== null && v > 0;
   const states = (v) => Array.isArray(v) ? v : v ? [v] : [];
-  const FIND = {
-    battery:['sensor:battery','sensor:battery_level','sensor:battery_pct','sensor:soc'],
-    range:['sensor:battery_range','sensor:range','sensor:electric_range'],
-    consumption:['sensor:consumption','sensor:power_consumption','sensor:energy_consumption'],
-    energy_left:['sensor:energy_left','sensor:remaining_energy'],
-    charge_power:['sensor:charge_power','sensor:charging_power'],
-    charge_remaining:['sensor:charging_remaining','sensor:charge_remaining','sensor:charging_time_remaining'],
-    connector:['sensor:charging_connector','sensor:connector_type','sensor:charging_type'],
-    charging:['binary_sensor:charging','binary_sensor:is_charging'],
-    charging_status:['sensor:charging_status','sensor:charge_status'],
-    plugged_in:['binary_sensor:plugged_in','binary_sensor:charging_connected'],
-    at_home:['binary_sensor:at_home'],
-    speed:['sensor:speed'],moving:['binary_sensor:moving'],ignition:['binary_sensor:ignition'],
-    hv_state:['sensor:hv_state'],odometer:['sensor:odometer'],last_reading:['sensor:last_reading'],
-    lock:['lock:lock','binary_sensor:lock'],boot:['cover:liftgate','binary_sensor:liftgate'],
-    air_con:['climate:climate','climate:ac','binary_sensor:ac_compressor']
-  };
-  const DOORS=['binary_sensor:door','binary_sensor:door_driver','binary_sensor:door_passenger',...['front_left','front_right','rear_left','rear_right'].map(w=>'binary_sensor:door_'+w)];
-  const WINDOWS=['cover:windows','binary_sensor:windows',...['front_left','front_right','rear_left','rear_right'].flatMap(w=>['cover:window_'+w,'binary_sensor:window_'+w])];
+  const ROLES={battery:'battery',range:'range',consumption:'consumption',energy_left:'energy_left',charge_power:'charge_power',
+    charge_remaining:'charge_remaining',connector:'connector',charging:'charging',charging_status:'charging_status',plugged_in:'plugged_in',
+    at_home:'at_home',speed:'speed',moving:'moving',ignition:'ignition',hv_state:'hv_state',odometer:'odometer',last_reading:'last_reading',
+    lock:'lock',boot:'boot',air_con:'climate'};
+  const DOORS=['doors','door_driver','door_passenger',...vehicleDiscovery.positions.map(p=>'door_'+p)];
+  const WINDOWS=['windows',...vehicleDiscovery.positions.map(p=>'window_'+p)];
   const OPTIONS=['charger_power','volts','amps','charged','message','toggle','location','range_entity','charge_target'];
   const MODES=['vehicle','external','consumption','fixed'];
   const POWER_MODES=['auto','vehicle','external','estimated'];
@@ -409,22 +497,21 @@ const vehiclePacks = (() => {
     disconnectedCallback(){clearInterval(this._timer);}
     find(){
       const own=this._c.entities||{};
-      const reg=Object.entries(this._hass.entities||{}).map(([id,e])=>({...e,entity_id:e.entity_id||id}))
-        .filter(e=>!e.disabled_by && /car[_-]?linko/i.test(e.platform||''));
-      const candidates=new Set(reg.filter(e=>e.device_id && e.entity_id.startsWith('sensor.') &&
-        FIND.battery.includes('sensor:'+e.translation_key)).map(e=>e.device_id));
+      const reg=vehicleDiscovery.registry(this._hass).filter(e=>e.carlinko);
+      const candidates=vehicleDiscovery.vehicles(reg,['battery'],true);
       const explicit=this._c.device||this._c.device_id;
-      this._multiple=!explicit && candidates.size>1;
-      const only=candidates.size===1 ? [...candidates][0] : null;
+      this._multiple=!explicit && candidates.length>1;
+      const only=candidates.length===1 ? candidates[0] : null;
       const batteryDevice=reg.find(e=>e.entity_id===own.battery)?.device_id;
       const dev=this._device=explicit || (batteryDevice && batteryDevice!==only ? null : only);
       const mine=dev?reg.filter(e=>e.device_id===dev):[];
-      const pick=w=>{const [d,k]=w.split(':');return mine.find(e=>e.translation_key===k&&e.entity_id.startsWith(d+'.')&&!e.disabled_by)?.entity_id;};
+      // This card shows readings without a review step, so it trusts translation keys only.
+      const pick=role=>vehicleDiscovery.matches(mine,role,true);
       this._e={};
-      for(const [k,w] of Object.entries(FIND))this._e[k]=Object.hasOwn(own,k)?own[k]:w.map(pick).find(Boolean);
+      for(const [k,role] of Object.entries(ROLES))this._e[k]=Object.hasOwn(own,k)?own[k]:pick(role)[0];
       for(const k of OPTIONS)this._e[k]=Object.hasOwn(own,k)?own[k]:this._c[k];
-      this._doors=Object.hasOwn(own,'doors')?states(own.doors):DOORS.map(pick).filter(Boolean);
-      this._windows=Object.hasOwn(own,'windows')?states(own.windows):WINDOWS.map(pick).filter(Boolean);
+      this._doors=Object.hasOwn(own,'doors')?states(own.doors):[...new Set(DOORS.flatMap(pick))];
+      this._windows=Object.hasOwn(own,'windows')?states(own.windows):[...new Set(WINDOWS.flatMap(pick))];
       this._tiles=(this._c.tiles||[]).filter(t=>t&&typeof t.entity==='string');
       this._consumptionTiles=(this._c.consumption_tiles||[]).filter(t=>t&&typeof t.entity==='string'&&t.entity);
       this._all=[...new Set([...Object.values(this._e),...this._doors,...this._windows,...this._tiles.map(t=>t.entity),...this._consumptionTiles.map(t=>t.entity),'sun.sun'].filter(Boolean))];
@@ -774,7 +861,7 @@ const vehiclePacks = (() => {
       });
     }
     updateDiscovery(c,resolved){
-      const overrides=[...Object.keys(FIND),"doors","windows"].filter(key=>Object.hasOwn(c.entities||{},key));
+      const overrides=[...Object.keys(ROLES),"doors","windows"].filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
       restore.onclick=()=>{
@@ -1005,9 +1092,8 @@ const vehiclePacks = (() => {
   const bad=v=>['','unknown','unavailable','none','null'].includes(norm(v));
   const num=v=>bad(v)||!Number.isFinite(Number(v))?null:Number(v);
   const own=(o,k)=>Object.hasOwn(o||{},k);
-  const POS=['front_left','front_right','rear_left','rear_right'];
+  const POS=vehicleDiscovery.positions;
   const NAMES=['Front Left','Front Right','Rear Left','Rear Right'];
-  const SHORT=['fl','fr','rl','rr'];
   const paintHex=c=>vehiclePacks.colour(c,'condition');
   function clearPaint(c){
     const next={...c,vehicle_colour:vehiclePacks.preset(c,'condition',c.colour_preset ?? '')[0]};
@@ -1028,52 +1114,10 @@ const vehiclePacks = (() => {
     }).join('');
   }
 
-  const aliases={
-    lock:['lock','door_lock','central_lock','vehicle_lock','lock_status'],
-    boot:['liftgate','boot','trunk','tailgate','boot_open','trunk_open'],
-    climate:['climate','ac','air_con','air_conditioning','ac_compressor'],
-    voltage:['volt12','12v_battery','battery_12v_voltage','12v_battery_voltage','auxiliary_battery_voltage','battery_voltage','12v_voltage','aux_battery_voltage','low_voltage_battery','low_voltage_battery_voltage','battery_12v'],
-    location:['at_home','ble_at_home','home_away','location'],
-    last_reading:['last_reading','last_update','last_updated'],
-    doors:['door','doors','door_open','doors_open'],windows:['windows','window','windows_open','window_open']
-  };
-  POS.forEach((p,i)=>{
-    const q=SHORT[i],rev=p.split('_').reverse().join('_');
-    aliases['pressure_'+p]=['tyre_pressure_'+p,'tire_pressure_'+p,p+'_tyre_pressure',p+'_tire_pressure','pressure_'+p,'tyre_'+p+'_pressure','tire_'+p+'_pressure','tyre_pressure_'+q,'tire_pressure_'+q,'tpms_'+p+'_pressure','tyre_pressure_'+rev,'tire_pressure_'+rev,p+'_pressure'];
-    aliases['temperature_'+p]=['tyre_temperature_'+p,'tire_temperature_'+p,'tyre_temp_'+p,'tire_temp_'+p,p+'_tyre_temperature',p+'_tire_temperature','temperature_'+p,'tyre_'+p+'_temperature','tire_'+p+'_temperature','tyre_temperature_'+q,'tire_temperature_'+q,'tpms_'+p+'_temperature','tyre_temperature_'+rev,'tire_temperature_'+rev,p+'_temperature'];
-    aliases['tyre_state_'+p]=['tyre_'+p+'_state','tire_'+p+'_state','tyre_'+p+'_status','tire_'+p+'_status'];
-    aliases['door_'+p]=['door_'+p,p+'_door','door_'+q,'door_'+rev,p+'_door_open',...(i===0?['door_driver_left']:i===1?['door_driver_right']:[])];
-    aliases['window_'+p]=['window_'+p,p+'_window','window_'+q,'window_'+rev,p+'_window_open'];
-  });
-  const domainFor=k=>k==='lock'?['lock','binary_sensor','sensor']:k==='climate'?['climate','binary_sensor','switch','sensor']:k==='location'?['binary_sensor','device_tracker','sensor']:k.startsWith('door')||k.startsWith('window')||k==='boot'?['binary_sensor','cover','sensor']:['sensor'];
-  const keyname=s=>norm(s).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-  const choose=(cfg,h)=>{
-    const es=Object.entries(h.entities||{}).map(([id,e])=>({...e,entity_id:e.entity_id||id})).filter(e=>!e.disabled_by);
-    const platform=e=>/car[_-]?linko/i.test(e.platform||'');
-    const compatible=e=>Object.entries(aliases).some(([k,keys])=>{
-      const [domain,id]=e.entity_id.split('.');
-      const name=keyname(id);
-      return domainFor(k).includes(domain)&&keys.some(a=>keyname(e.translation_key)===a||name===a||name.endsWith('_'+a));
-    });
-    const ids=[...new Set(es.filter(e=>platform(e)&&e.device_id&&compatible(e)).map(e=>e.device_id))];
-    const explicit=cfg.device||cfg.device_id;
-    const dev=explicit||(ids.length===1?ids[0]:null);
-    const pool=dev?es.filter(e=>e.device_id===dev):[];
-    const out={};
-    for(const [k,keys] of Object.entries(aliases)){
-      if(own(cfg.entities,k)){out[k]=cfg.entities[k];continue;}
-      const domains=domainFor(k);
-      const choices=pool.filter(e=>domains.includes(e.entity_id.split('.')[0]));
-      let match;
-      for(const a of keys){
-        match=choices.find(e=>keyname(e.translation_key)===a)
-          ||choices.find(e=>{let n=keyname(e.entity_id.split('.')[1]);return n===a||n.endsWith('_'+a);});
-        if(match)break;
-      }
-      out[k]=match?.entity_id;
-    }
-    return {out,device:dev,multiple:!explicit&&ids.length>1};
-  };
+  const FIELDS=['lock','boot','climate','voltage','location','last_reading','doors','windows',
+    ...POS.flatMap(p=>['pressure_','temperature_','tyre_state_','door_','window_'].map(k=>k+p))];
+  const ROLES=Object.fromEntries(FIELDS.map(k=>[k,k]));
+  const choose=(cfg,h)=>vehicleDiscovery.resolve(h,cfg,ROLES);
   const openState=s=>{const v=norm(s);return ['on','open','opening','closing','ajar','unlocked'].includes(v)?true:['off','closed','locked'].includes(v)?false:null};
   const lockState=s=>{const v=norm(s);return ['on','unlocked','unlocking'].includes(v)?true:['off','locked','locking'].includes(v)?false:null};
   const climateState=st=>{if(!st||bad(st.state))return null;const v=norm(st.state),a=norm(st.attributes?.hvac_action);return ['off','idle','on_hold'].includes(v)||['idle','off'].includes(a)?false:true;};
@@ -1329,7 +1373,7 @@ const vehiclePacks = (() => {
       });
     }
     updateDiscovery(c,resolved){
-      const overrides=Object.keys(aliases).filter(key=>Object.hasOwn(c.entities||{},key));
+      const overrides=FIELDS.filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
       restore.onclick=()=>{
@@ -1463,9 +1507,7 @@ const vehiclePacks = (() => {
     charging_off:'off, false, 0, not charging, not_charging, notcharging, idle, stopped, complete, completed, charged, plugged in, plugged_in, plugged, connected, disconnected, awaiting charge, waiting, paused, charge_complete, charge_canceled, stop_charging'};
   const TITLES={current:'Current / Last Trip',recent:'Recent Trips'};
   const METRICS={distance:['Distance','distance'],consumption:['Consumption','consumption'],duration:['Duration','duration'],avg_speed:['Average Speed','speed']};
-  const ALIASES={odometer:['odometer','total_mileage','total_distance','mileage'],speed:['speed','vehicle_speed','current_speed'],soc:['soc','battery_soc','state_of_charge','traction_battery_soc','battery_level','battery_percentage'],ignition:['ignition','ignition_state','ignition_status','hv_ready','vehicle_ready','ready','power_state'],charging:['charging_status','charging_state','is_charging','charging','charge_status','charge_state']};
-  // Exact translation keys only: as an entity ID suffix, 'battery' also matches a 12 V battery.
-  const TRANSLATION_KEYS={soc:['battery']};
+  const ROLES={odometer:'odometer',speed:'speed',soc:'battery',ignition:'ignition',charging:'charging_activity'};
   const norm=v=>String(v??'').trim().toLowerCase(), key=v=>norm(v).replace(/[^a-z0-9]+/g,'_');
   const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const num=v=>v===null||v===undefined||typeof v==='boolean'||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v);
@@ -1497,28 +1539,7 @@ const vehiclePacks = (() => {
     const v=convert(s,row?.attributes?.unit_of_measurement||row?.a?.unit_of_measurement||unit,type,k==='soc'?'%':c[k+'_unit']);
     return nonnegative(v)&&(k!=='soc'||v<=100)?v:null;
   }
-  function choose(c,h){
-    const registry=Object.entries(h.entities||{}).map(([id,e])=>({...e,id:e.entity_id||id})).filter(e=>!e.disabled_by);
-    const compatible=e=>{
-      const name=key(e.id.split('.')[1]);
-      return /^(sensor|binary_sensor|switch)\./.test(e.id)&&(Object.values(TRANSLATION_KEYS).flat().includes(e.translation_key)||Object.values(ALIASES).some(list=>
-        list.some(a=>key(e.translation_key)===a||name===a||name.endsWith('_'+a))));
-    };
-    const ids=[...new Set(registry.filter(e=>/car[_-]?linko/i.test(e.platform||'')&&e.device_id&&compatible(e)).map(e=>e.device_id))];
-    const device=c.device||c.device_id||(ids.length===1?ids[0]:null);
-    const pool=device?registry.filter(e=>e.device_id===device&&compatible(e)):[];
-    const out={};
-    for(const k of REQUIRED){
-      if(Object.hasOwn(c.entities||{},k)){out[k]=c.entities[k];continue;}
-      const exact=pool.find(e=>TRANSLATION_KEYS[k]?.includes(e.translation_key)&&e.id.startsWith('sensor.'));
-      if(exact){out[k]=exact.id;continue;}
-      for(const a of ALIASES[k]){
-        const e=pool.find(e=>key(e.translation_key)===a)||pool.find(e=>key(e.id.split('.')[1])===a||key(e.id.split('.')[1]).endsWith('_'+a));
-        if(e&&/^(sensor|binary_sensor|switch)\./.test(e.id)){out[k]=e.id;break;}
-      }
-    }
-    return {out, device, multiple:!device && ids.length>1};
-  }
+  const choose=(c,h)=>vehicleDiscovery.resolve(h,c,ROLES);
   function findEntities(c,h){return choose(c,h).out;}
   // REST history returns an array of arrays. Keep original units and timestamps.
   function extractHistory(raw,ids){

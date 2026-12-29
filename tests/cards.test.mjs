@@ -605,3 +605,26 @@ test('Vehicle uses the optional scene for an unknown location without claiming a
   assert.equal(src({ unknown_location_scene: 'away' }), j5Asset('town-day'));
   assert.equal(src({ unknown_location_scene: 'home', location: 'sensor.place' }, 'not_home'), j5Asset('town-day'));
 });
+
+test('all cards share one discovery table for ha-carlinko entities', () => {
+  const { context } = runtime();
+  runInContext(packPrelude + '\nglobalThis.discovery = vehicleDiscovery;\n}', context);
+  const { registry, matches, resolve, vehicles } = context.discovery;
+  const hass = carlinkoFixture([
+    ['sensor.demo_wltp_range', 'wltp_range'], ['sensor.demo_12v_battery', 'volt12'], ['sensor.demo_battery_level', 'battery'],
+    ['binary_sensor.demo_charging', 'charging'], ['sensor.demo_charging_status', 'charging_status'],
+    ['binary_sensor.demo_window_front_left', 'window_front_left'], ['cover.demo_window_front_left', 'window_front_left'],
+    ['sensor.demo_custom_odometer', undefined]
+  ]);
+  const entries = registry(hass);
+  const first = (role, exact) => matches(entries, role, exact)[0];
+  assert.equal(first('battery'), 'sensor.demo_battery_level');
+  assert.equal(first('voltage'), 'sensor.demo_12v_battery');
+  assert.equal(first('range'), undefined);
+  assert.equal(first('charging_activity'), 'sensor.demo_charging_status');
+  assert.equal(first('window_front_left'), 'cover.demo_window_front_left');
+  assert.equal(first('odometer'), 'sensor.demo_custom_odometer');
+  assert.equal(first('odometer', true), undefined);
+  assert.deepEqual(Array.from(vehicles(entries, ['battery'])), ['demo']);
+  assert.equal(resolve(hass, { entities: { soc: 'sensor.other' } }, { soc: 'battery' }).out.soc, 'sensor.other');
+});

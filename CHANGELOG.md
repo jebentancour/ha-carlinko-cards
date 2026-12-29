@@ -9,6 +9,7 @@
 
 ### Changed
 
+- All three cards discover entities from one shared table.
 - The Trips Card no longer needs `battery_kwh`. Without it, only consumption stays empty.
 
 ### Fixed

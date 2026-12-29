@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node --check src/vehicle-packs.js && node --check src/chery-car-card.js && node --check src/chery-condition-card.js && node --check src/chery-trips-card.js && node --check dist/ha-carlinko-cards.js && node scripts/build.mjs --check",
+    "check": "node --check src/vehicle-packs.js && node --check src/vehicle-discovery.js && node --check src/chery-car-card.js && node --check src/chery-condition-card.js && node --check src/chery-trips-card.js && node --check dist/ha-carlinko-cards.js && node scripts/build.mjs --check",
     "test": "node --test"
   }
 }

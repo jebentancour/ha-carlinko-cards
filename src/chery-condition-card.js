@@ -5,9 +5,8 @@
   const bad=v=>['','unknown','unavailable','none','null'].includes(norm(v));
   const num=v=>bad(v)||!Number.isFinite(Number(v))?null:Number(v);
   const own=(o,k)=>Object.hasOwn(o||{},k);
-  const POS=['front_left','front_right','rear_left','rear_right'];
+  const POS=vehicleDiscovery.positions;
   const NAMES=['Front Left','Front Right','Rear Left','Rear Right'];
-  const SHORT=['fl','fr','rl','rr'];
   const paintHex=c=>vehiclePacks.colour(c,'condition');
   function clearPaint(c){
     const next={...c,vehicle_colour:vehiclePacks.preset(c,'condition',c.colour_preset ?? '')[0]};
@@ -28,52 +27,10 @@
     }).join('');
   }
 
-  const aliases={
-    lock:['lock','door_lock','central_lock','vehicle_lock','lock_status'],
-    boot:['liftgate','boot','trunk','tailgate','boot_open','trunk_open'],
-    climate:['climate','ac','air_con','air_conditioning','ac_compressor'],
-    voltage:['volt12','12v_battery','battery_12v_voltage','12v_battery_voltage','auxiliary_battery_voltage','battery_voltage','12v_voltage','aux_battery_voltage','low_voltage_battery','low_voltage_battery_voltage','battery_12v'],
-    location:['at_home','ble_at_home','home_away','location'],
-    last_reading:['last_reading','last_update','last_updated'],
-    doors:['door','doors','door_open','doors_open'],windows:['windows','window','windows_open','window_open']
-  };
-  POS.forEach((p,i)=>{
-    const q=SHORT[i],rev=p.split('_').reverse().join('_');
-    aliases['pressure_'+p]=['tyre_pressure_'+p,'tire_pressure_'+p,p+'_tyre_pressure',p+'_tire_pressure','pressure_'+p,'tyre_'+p+'_pressure','tire_'+p+'_pressure','tyre_pressure_'+q,'tire_pressure_'+q,'tpms_'+p+'_pressure','tyre_pressure_'+rev,'tire_pressure_'+rev,p+'_pressure'];
-    aliases['temperature_'+p]=['tyre_temperature_'+p,'tire_temperature_'+p,'tyre_temp_'+p,'tire_temp_'+p,p+'_tyre_temperature',p+'_tire_temperature','temperature_'+p,'tyre_'+p+'_temperature','tire_'+p+'_temperature','tyre_temperature_'+q,'tire_temperature_'+q,'tpms_'+p+'_temperature','tyre_temperature_'+rev,'tire_temperature_'+rev,p+'_temperature'];
-    aliases['tyre_state_'+p]=['tyre_'+p+'_state','tire_'+p+'_state','tyre_'+p+'_status','tire_'+p+'_status'];
-    aliases['door_'+p]=['door_'+p,p+'_door','door_'+q,'door_'+rev,p+'_door_open',...(i===0?['door_driver_left']:i===1?['door_driver_right']:[])];
-    aliases['window_'+p]=['window_'+p,p+'_window','window_'+q,'window_'+rev,p+'_window_open'];
-  });
-  const domainFor=k=>k==='lock'?['lock','binary_sensor','sensor']:k==='climate'?['climate','binary_sensor','switch','sensor']:k==='location'?['binary_sensor','device_tracker','sensor']:k.startsWith('door')||k.startsWith('window')||k==='boot'?['binary_sensor','cover','sensor']:['sensor'];
-  const keyname=s=>norm(s).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-  const choose=(cfg,h)=>{
-    const es=Object.entries(h.entities||{}).map(([id,e])=>({...e,entity_id:e.entity_id||id})).filter(e=>!e.disabled_by);
-    const platform=e=>/car[_-]?linko/i.test(e.platform||'');
-    const compatible=e=>Object.entries(aliases).some(([k,keys])=>{
-      const [domain,id]=e.entity_id.split('.');
-      const name=keyname(id);
-      return domainFor(k).includes(domain)&&keys.some(a=>keyname(e.translation_key)===a||name===a||name.endsWith('_'+a));
-    });
-    const ids=[...new Set(es.filter(e=>platform(e)&&e.device_id&&compatible(e)).map(e=>e.device_id))];
-    const explicit=cfg.device||cfg.device_id;
-    const dev=explicit||(ids.length===1?ids[0]:null);
-    const pool=dev?es.filter(e=>e.device_id===dev):[];
-    const out={};
-    for(const [k,keys] of Object.entries(aliases)){
-      if(own(cfg.entities,k)){out[k]=cfg.entities[k];continue;}
-      const domains=domainFor(k);
-      const choices=pool.filter(e=>domains.includes(e.entity_id.split('.')[0]));
-      let match;
-      for(const a of keys){
-        match=choices.find(e=>keyname(e.translation_key)===a)
-          ||choices.find(e=>{let n=keyname(e.entity_id.split('.')[1]);return n===a||n.endsWith('_'+a);});
-        if(match)break;
-      }
-      out[k]=match?.entity_id;
-    }
-    return {out,device:dev,multiple:!explicit&&ids.length>1};
-  };
+  const FIELDS=['lock','boot','climate','voltage','location','last_reading','doors','windows',
+    ...POS.flatMap(p=>['pressure_','temperature_','tyre_state_','door_','window_'].map(k=>k+p))];
+  const ROLES=Object.fromEntries(FIELDS.map(k=>[k,k]));
+  const choose=(cfg,h)=>vehicleDiscovery.resolve(h,cfg,ROLES);
   const openState=s=>{const v=norm(s);return ['on','open','opening','closing','ajar','unlocked'].includes(v)?true:['off','closed','locked'].includes(v)?false:null};
   const lockState=s=>{const v=norm(s);return ['on','unlocked','unlocking'].includes(v)?true:['off','locked','locking'].includes(v)?false:null};
   const climateState=st=>{if(!st||bad(st.state))return null;const v=norm(st.state),a=norm(st.attributes?.hvac_action);return ['off','idle','on_hold'].includes(v)||['idle','off'].includes(a)?false:true;};
@@ -329,7 +286,7 @@
       });
     }
     updateDiscovery(c,resolved){
-      const overrides=Object.keys(aliases).filter(key=>Object.hasOwn(c.entities||{},key));
+      const overrides=FIELDS.filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
       restore.onclick=()=>{

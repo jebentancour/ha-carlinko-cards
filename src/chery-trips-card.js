@@ -12,9 +12,7 @@
     charging_off:'off, false, 0, not charging, not_charging, notcharging, idle, stopped, complete, completed, charged, plugged in, plugged_in, plugged, connected, disconnected, awaiting charge, waiting, paused, charge_complete, charge_canceled, stop_charging'};
   const TITLES={current:'Current / Last Trip',recent:'Recent Trips'};
   const METRICS={distance:['Distance','distance'],consumption:['Consumption','consumption'],duration:['Duration','duration'],avg_speed:['Average Speed','speed']};
-  const ALIASES={odometer:['odometer','total_mileage','total_distance','mileage'],speed:['speed','vehicle_speed','current_speed'],soc:['soc','battery_soc','state_of_charge','traction_battery_soc','battery_level','battery_percentage'],ignition:['ignition','ignition_state','ignition_status','hv_ready','vehicle_ready','ready','power_state'],charging:['charging_status','charging_state','is_charging','charging','charge_status','charge_state']};
-  // Exact translation keys only: as an entity ID suffix, 'battery' also matches a 12 V battery.
-  const TRANSLATION_KEYS={soc:['battery']};
+  const ROLES={odometer:'odometer',speed:'speed',soc:'battery',ignition:'ignition',charging:'charging_activity'};
   const norm=v=>String(v??'').trim().toLowerCase(), key=v=>norm(v).replace(/[^a-z0-9]+/g,'_');
   const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const num=v=>v===null||v===undefined||typeof v==='boolean'||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v);
@@ -46,28 +44,7 @@
     const v=convert(s,row?.attributes?.unit_of_measurement||row?.a?.unit_of_measurement||unit,type,k==='soc'?'%':c[k+'_unit']);
     return nonnegative(v)&&(k!=='soc'||v<=100)?v:null;
   }
-  function choose(c,h){
-    const registry=Object.entries(h.entities||{}).map(([id,e])=>({...e,id:e.entity_id||id})).filter(e=>!e.disabled_by);
-    const compatible=e=>{
-      const name=key(e.id.split('.')[1]);
-      return /^(sensor|binary_sensor|switch)\./.test(e.id)&&(Object.values(TRANSLATION_KEYS).flat().includes(e.translation_key)||Object.values(ALIASES).some(list=>
-        list.some(a=>key(e.translation_key)===a||name===a||name.endsWith('_'+a))));
-    };
-    const ids=[...new Set(registry.filter(e=>/car[_-]?linko/i.test(e.platform||'')&&e.device_id&&compatible(e)).map(e=>e.device_id))];
-    const device=c.device||c.device_id||(ids.length===1?ids[0]:null);
-    const pool=device?registry.filter(e=>e.device_id===device&&compatible(e)):[];
-    const out={};
-    for(const k of REQUIRED){
-      if(Object.hasOwn(c.entities||{},k)){out[k]=c.entities[k];continue;}
-      const exact=pool.find(e=>TRANSLATION_KEYS[k]?.includes(e.translation_key)&&e.id.startsWith('sensor.'));
-      if(exact){out[k]=exact.id;continue;}
-      for(const a of ALIASES[k]){
-        const e=pool.find(e=>key(e.translation_key)===a)||pool.find(e=>key(e.id.split('.')[1])===a||key(e.id.split('.')[1]).endsWith('_'+a));
-        if(e&&/^(sensor|binary_sensor|switch)\./.test(e.id)){out[k]=e.id;break;}
-      }
-    }
-    return {out, device, multiple:!device && ids.length>1};
-  }
+  const choose=(c,h)=>vehicleDiscovery.resolve(h,c,ROLES);
   function findEntities(c,h){return choose(c,h).out;}
   // REST history returns an array of arrays. Keep original units and timestamps.
   function extractHistory(raw,ids){

@@ -11,6 +11,10 @@ Community contributions are welcome, including new vehicle support and artwork, 
 
 Keep existing card configurations compatible, including custom card and editor identifiers, and follow the existing visual design. Avoid unnecessary dependencies. Use synthetic or anonymised vehicle data in screenshots and fixtures. Omit credentials, private history and personal vehicle identifiers.
 
+## Entity discovery
+
+All cards discover entities through [vehicle-discovery.js](src/vehicle-discovery.js). Add new entity names to its roles table. Use `aliases` for names that are safe as an entity ID suffix, and `keys` for names that should match a translation key only.
+
 ## Vehicle artwork
 
 For dedicated support, consider both cards. The Vehicle Card needs suitable side-view scenes and paint masks. The Vehicle Condition Card needs compatible top-down artwork, paint masks, marker positions, and lighting and shadows for its driveway and studio scenes. Keep assets with the cards that use them. Document the provenance and redistribution rights for each asset, and preserve existing licences and author credits.
