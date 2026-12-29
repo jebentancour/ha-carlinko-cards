@@ -523,3 +523,32 @@ test('Condition updates the reading age without rebuilding the card and reuses p
   assert.equal(writes, 3);
   assert.match(html, /diag warning".*Data May Be Stale · Last Reading 2 min Ago/);
 });
+
+test('Trips shows distance and duration without a battery capacity', async () => {
+  const { elements, context } = runtime();
+  runInContext(bundle, context);
+  const card = new (elements.get(names[2]))();
+  const now = Date.now();
+  const rows = (id, unit, values) => values.map(([minutes, state]) => ({ entity_id: id, state: String(state),
+    attributes: { unit_of_measurement: unit }, last_changed: new Date(now + minutes * 60000).toISOString() }));
+  const hass = carlinkoFixture([
+    ['sensor.demo_odometer', 'odometer', '112', 'km'], ['sensor.demo_speed', 'speed', '0', 'km/h'],
+    ['sensor.demo_battery_level', 'battery', '72', '%'], ['binary_sensor.demo_ignition', 'ignition', 'off'],
+    ['sensor.demo_charging_status', 'charging_status', 'idle']
+  ]);
+  let calls = 0;
+  hass.callApi = async () => { calls++; return [
+    rows('sensor.demo_odometer', 'km', [[-40, 100], [-15, 112]]), rows('sensor.demo_speed', 'km/h', [[-40, 0], [-29, 50], [-15, 0]]),
+    rows('sensor.demo_battery_level', '%', [[-40, 76], [-15, 72]]), rows('binary_sensor.demo_ignition', '', [[-40, 'off'], [-30, 'on'], [-15, 'off']]),
+    rows('sensor.demo_charging_status', '', [[-40, 'idle']])
+  ]; };
+  card.setConfig({ history_days: 1 });
+  card.hass = hass;
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(calls, 1);
+  const html = card.shadowRoot.innerHTML;
+  assert.doesNotMatch(html, /in the card editor/);
+  assert.match(html, /Distance<\/div><div class="value">12\.0/);
+  assert.match(html, /Consumption<\/div><div class="value">–/);
+  assert.match(html, /Duration<\/div><div class="value">15/);
+});

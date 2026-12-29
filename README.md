@@ -164,7 +164,7 @@ Marketplace installs one JavaScript module for the collection. If you manage das
 
 1. Edit your dashboard and select **Add card**.
 2. Choose the card by name, or use **Manual** and start with the matching YAML.
-3. Select your CarLinko device or map your entities. For Trips, enter the usable battery capacity and verify that all five sensor inputs have Recorder history.
+3. Select your CarLinko device or map your entities. For Trips, enter the usable battery capacity to see consumption and verify that all five sensor inputs have Recorder history.
 
 ```yaml
 type: vertical-stack
@@ -247,7 +247,7 @@ Artwork, integration compatibility, bug fixes, features, documentation and tests
 
 - **Custom element doesn't exist** — Check the module URL and browser console, then reload. Remove old standalone resources after migrating.
 - **Missing readings** — Select a device if multiple vehicles exist. Check entity IDs, states and units in Developer Tools, then try manual overrides.
-- **No recent trips** — Verify all required sensors have Recorder history, the configured capacity and minimum distance are correct, and your dashboard account can read history.
+- **No recent trips** — Verify all required sensors have Recorder history, the minimum distance is correct, and your dashboard account can read history.
 - **Unexpected charging or range** — Check charging and connector states, wallbox scope, and calculation units. Use the Vehicle Card's diagnostics to inspect inputs.
 
 ## Credits

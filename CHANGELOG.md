@@ -6,6 +6,10 @@
 
 - The Condition Card shows a status per wheel for cars with indirect tyre monitoring.
 
+### Changed
+
+- The Trips Card no longer needs `battery_kwh`. Without it, only consumption stays empty.
+
 ### Fixed
 
 - The Condition Card no longer rebuilds its images every second while the last reading is under a minute old, and keeps the selected colour in place when a reading changes.

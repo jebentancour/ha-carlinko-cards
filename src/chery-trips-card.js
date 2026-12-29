@@ -327,7 +327,7 @@
       if(this._identity!==identity){this._generation++;this._identity=identity;this._history={};this._historyEnd=0;this._nextFetch=0;this._data=null;this._meta=null;this._error=null;this._loading=false;}
       this.refresh();
     }
-    missing(){return REQUIRED.filter(k=>!this._e?.[k]).concat(num(this._c.battery_kwh)>0?[]:['battery capacity']);}
+    missing(){return REQUIRED.filter(k=>!this._e?.[k]);}
     async refresh(force=false){
       if(!this._c||!this._hass)return;
       const missing=this.missing();if(missing.length){this.render();return;}

@@ -8,7 +8,7 @@ Use `custom:chery-trips-card` and the unified module in the [installation guide]
 
 Select a CarLinko device to discover matching entities when available.
 Manual entity selections override discovery, including use of another vehicle
-integration. Enter usable battery capacity explicitly.
+integration. Enter the usable battery capacity to see consumption.
 
 Example (replace all example IDs and capacity with actual values):
 
@@ -106,7 +106,7 @@ From the repository root, run `npm test` for the mocked Recorder reconstruction 
 | `name` | Vehicle Trips. |
 | `device` | Optional. Can discover one CarLinko device automatically. |
 | `entities` | `odometer`, `speed`, `soc`, `ignition`, `charging`. Explicit selections override discovery. |
-| `battery_kwh` | Required positive usable battery capacity. No default. |
+| `battery_kwh` | Usable battery capacity. Unset by default. Needed only for consumption. |
 | `units` | `metric` or `imperial`. |
 | `history_days` | 10, bounded to 1–30. Recorder may retain less. |
 | `recent_trip_count` | 5, bounded to 1–30. |
