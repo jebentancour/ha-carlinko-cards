@@ -485,3 +485,41 @@ test('Trips keeps drives that follow any ha-carlinko charging state', () => {
   // Without a known parked state the start of the drive is unknown.
   assert.equal(drive([[0, 'charging'], [600, 'idle']], [[0, 'on'], [1200, 'off']]).length, 0);
 });
+
+test('Condition updates the reading age without rebuilding the card and reuses painted artwork', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 1) });
+  const { elements, context } = runtime();
+  context.Date = Date;
+  runInContext(bundle, context);
+  const card = new (elements.get(names[1]))();
+  const diag = { textContent: '' };
+  let html = '', writes = 0;
+  card.shadowRoot = {
+    get innerHTML() { return html; },
+    set innerHTML(value) { html = value; writes++; },
+    querySelector: selector => selector === '.diag' ? diag : null
+  };
+  const hass = carlinkoFixture([['sensor.demo_last_reading', 'last_reading', new Date().toISOString()], ['lock.demo_lock', 'lock', 'locked']]);
+  const paints = [];
+  card.applyPaint = (...args) => paints.push(args);
+  card.setConfig({ vehicle_model: model, vehicle_colour: 'black', stale_after_minutes: 2 });
+  card.hass = hass;
+  assert.equal(writes, 1);
+  assert.match(html, /Last Reading 0 s Ago/);
+  t.mock.timers.tick(5000);
+  card.hass = hass;
+  assert.equal(writes, 1);
+  assert.equal(diag.textContent, 'Last Reading 5 s Ago');
+  assert.equal(paints.length, 1);
+  const [hex, night, image] = paints[0];
+  card._packPaint = { image, hex, night, url: 'data:painted' };
+  hass.states['lock.demo_lock'].state = 'unlocked';
+  card.hass = hass;
+  assert.equal(writes, 2);
+  assert.match(html, /<img class="car"[^>]*src="data:painted"/);
+  assert.equal(paints.length, 1);
+  t.mock.timers.tick(120000);
+  card.hass = hass;
+  assert.equal(writes, 3);
+  assert.match(html, /diag warning".*Data May Be Stale · Last Reading 2 min Ago/);
+});
