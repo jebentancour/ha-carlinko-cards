@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Artwork is stored in separate files beside the module, so the browser downloads only the images in use. The module shrinks from 2.2 MB to 0.15 MB. Manual installations must copy every file from `dist`, and the resource type must be **JavaScript module**.
 - All three cards discover entities from one shared table.
 - The Trips Card no longer needs `battery_kwh`. Without it, only consumption stays empty.
 

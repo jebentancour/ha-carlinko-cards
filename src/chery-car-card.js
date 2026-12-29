@@ -1,5 +1,5 @@
 /* Chery car card for Home Assistant. Version 2.9, 27 Dec 2026. Free to use and change.
- * One file, pictures included. It loads nothing from the internet and sends nothing anywhere.
+ * Pictures load from the same folder as this module. It loads nothing from the internet and sends nothing anywhere.
  * Entity-based, with CarLinko auto-discovery; no dependency on any analytics integration.
  * Setup and options: README.txt
  */

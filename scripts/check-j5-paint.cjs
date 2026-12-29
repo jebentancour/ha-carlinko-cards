@@ -1,13 +1,15 @@
 // Exercise the bundled masks with Chromium's Path2D and WebP decoder.
 const { readFileSync } = require('node:fs');
 const { chromium } = require('playwright');
+const { bundleUrl, openDistPage } = require('./dist-page.cjs');
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' });
   try {
     const page = await browser.newPage();
+    await openDistPage(page);
     const bundle = readFileSync('dist/ha-carlinko-cards.js', 'utf8');
-    const prelude = bundle.split('\n// Card registrations\n')[0];
+    const prelude = bundle.split('\n// Card registrations\n')[0].replace('import.meta.url', JSON.stringify(bundleUrl));
     await page.addScriptTag({ content: prelude + '\nwindow.registry = vehiclePacks;\n}' });
     await page.evaluate(async () => {
       const config = { vehicle_model: 'jaecoo_j5_ev' };

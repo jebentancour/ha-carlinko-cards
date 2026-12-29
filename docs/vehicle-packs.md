@@ -4,7 +4,7 @@ The Vehicle Card and Condition Card use the shared registry in [vehicle-packs.js
 
 A pack defines the display name, supported side-view scenes and fallback, top-down art, default paint and available colour options. It also defines paint masks, tyre and marker placement, and night lighting adjustments. The renderer chooses operational status before looking up the artwork. The J5 uses its home or away image for charging, and its away scene for driving. It has no bundled fallback for a stationary vehicle with unknown location. The Condition Card shares the existing backgrounds across packs.
 
-To contribute a model, pick a unique identifier, provide redistributable side and transparent top-view assets, and add its definition to the registry and its asset paths to the build script. Trace masks against each source frame and exclude glass, visible trim, lights, logos, tyres, and the surrounding scene. Check front/rear warning placement visually alongside the tyre readings at different card widths. Verify model-specific paint names with the applicable regional EV manufacturer or distributor source. Record source and permissions in the [attribution guide](attribution.md), then run the build, tests and browser capture. Use the [existing contribution process](../CONTRIBUTING.md).
+To contribute a model, pick a unique identifier, provide redistributable side and transparent top-view assets, and add its definition to the registry and its images to a folder in `assets/`. Trace masks against each source frame and exclude glass, visible trim, lights, logos, tyres, and the surrounding scene. Check front/rear warning placement visually alongside the tyre readings at different card widths. Verify model-specific paint names with the applicable regional EV manufacturer or distributor source. Record source and permissions in the [attribution guide](attribution.md), then run the build, tests and browser capture. Use the [existing contribution process](../CONTRIBUTING.md).
 
 ## Jaecoo artwork and paint
 
@@ -19,7 +19,7 @@ The five supplied images are AI-generated approximations. Choose **Original Artw
 | Transparent top view | 425 × 850 | 47,486 |
 | **WebP total** | | **402,110** |
 
-The build embeds these WebPs into the single dashboard JavaScript resource. The same top view is used in all three Condition Card backgrounds. Mask paths are compact vector data traced against each scene. No extra dashboard resources or runtime image requests are needed.
+The build copies these WebPs next to the dashboard module, with a content hash in each name. The browser requests only the images a card shows. The same top view is used in all three Condition Card backgrounds. Mask paths are compact vector data traced against each scene. They need no extra dashboard resources.
 
 ## Jaecoo gallery
 

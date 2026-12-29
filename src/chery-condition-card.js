@@ -96,7 +96,7 @@
       const bg=c.background||'auto',night=bg==='night'||(bg==='auto'&&h.states['sun.sun']?.state==='below_horizon'),studio=bg==='studio';
       const pack=vehiclePacks.get(c,'condition');
       const image=night?pack.night:pack.day;
-      const paint=paintHex(c),background=studio?'none':'url("'+(night?conditionArtwork.night:conditionArtwork.day)+'")';
+      const paint=paintHex(c),background=studio?'none':'url("'+esc(night?driveway.night:driveway.day)+'")';
       const layout=pack.layout?';'+pack.layout:'';
       const lighting=night&&pack.nightFilter?' style="--vehicle-night-light:'+pack.nightFilter+'"':'';
       const dm=mode(c,'doors'),wm=mode(c,'windows'),bm=mode(c,'boot'),lm=mode(c,'lock'),cm=mode(c,'climate','warnings'),vm=mode(c,'voltage');
@@ -132,7 +132,7 @@
       const diagMode=mode(c,'diagnostics','always'),diagText=(stale?'Data May Be Stale · ':'')+(age===null?'Last Reading Unknown':'Last Reading '+(age<60?Math.floor(age)+' s':Math.floor(age/60)+' min')+' Ago'),diag=text=>show(diagMode,stale)&& (E.last_reading||stale)?'<div class="diag '+(stale?'warning':'')+'"'+tap(E.last_reading)+'>'+text+'</div>':'';
       const painted=paint&&this.paintedImage(paint,night,image);
       const empty=!Object.values(E).some(Boolean)?'<div class="empty">'+(this._multiple?'Multiple cars found. Select a vehicle device.':'Select a CarLinko vehicle or manually select sensors.')+'</div>':'';
-      const html=text=>'<style>'+CSS+'</style><ha-card><div class="scene '+(studio?'studio':night?'night':'')+'" style=\'--driveway:'+background+layout+'\'>'+(c.show_title!==false||lock?'<header class="head">'+(c.show_title===false?'':'<span class="title" role="heading" aria-level="2">'+esc(c.name||'Vehicle Condition')+'</span>')+'<div class="locks">'+lock+'</div></header>':'')+'<div class="field"><img class="car" alt="Vehicle top view" src="'+(painted||image.src)+'"'+lighting+' data-paint="'+esc(paint||'')+'">'+tyreParts+markers+'</div></div>'+ (chips?'<div class="chips">'+chips+'</div>':'')+empty+diag(text)+'</ha-card>';
+      const html=text=>'<style>'+CSS+'</style><ha-card><div class="scene '+(studio?'studio':night?'night':'')+'" style=\'--driveway:'+background+layout+'\'>'+(c.show_title!==false||lock?'<header class="head">'+(c.show_title===false?'':'<span class="title" role="heading" aria-level="2">'+esc(c.name||'Vehicle Condition')+'</span>')+'<div class="locks">'+lock+'</div></header>':'')+'<div class="field"><img class="car" alt="Vehicle top view" src="'+esc(painted||image.src)+'"'+lighting+' data-paint="'+esc(paint||'')+'">'+tyreParts+markers+'</div></div>'+ (chips?'<div class="chips">'+chips+'</div>':'')+empty+diag(text)+'</ha-card>';
       // The reading age changes every second. Update its text alone, without rebuilding the images.
       const frame=html('');
       if(frame===this._frame){
@@ -176,7 +176,7 @@
           if(night){
             // The matching daytime image identifies the paint even in shadow or warm reflections.
             if(!this._dayPaintReference){
-              const day=new Image();day.src=conditionArtwork.car;
+              const day=new Image();day.src=vehiclePacks.get(this._c,'condition').day.src;
               this._dayPaintReference=day.decode().then(()=>day).catch(error=>{this._dayPaintReference=null;throw error});
             }
             reference=await this._dayPaintReference;

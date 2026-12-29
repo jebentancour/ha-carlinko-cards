@@ -3,18 +3,18 @@ const { execFileSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { chromium } = require('playwright');
+const { bundleUrl, openDistPage } = require('./dist-page.cjs');
 
 const icons = {};
 for (const name of ['refresh', 'car-door', 'car-door-lock', 'car-back', 'lock-open-variant', 'fan', 'lock', 'map-marker']) {
   icons[name] = readFileSync(process.env.MDI_DIR + '/' + name + '.svg', 'utf8');
 }
 const jaecoo = process.argv.includes('--jaecoo');
-const bundle = readFileSync('dist/ha-carlinko-cards.js', 'utf8');
 
 async function render(page, kind, variant) {
-  await page.goto("about:blank");
+  await openDistPage(page);
   await page.setContent('<!doctype html><style>body{margin:16px;background:#151719;color:#eee;font:15px system-ui}main{width:408px}</style><main></main>');
-  await page.addScriptTag({ content: bundle });
+  await page.addScriptTag({ url: bundleUrl, type: 'module' });
   await page.evaluate(({ kind, variant, icons, jaecoo }) => {
     Date.now = () => Date.UTC(2026, 5, 18, 17, 20);
     customElements.define('ha-icon', class extends HTMLElement {

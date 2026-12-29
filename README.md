@@ -143,10 +143,10 @@ Marketplace installs one JavaScript module for the collection. If you manage das
 
 ### Manual installation
 
-1. Download `ha-carlinko-cards.js` from [GitHub Releases](https://github.com/NeillHerbst/ha-carlinko-cards/releases) or use the [bundle from this branch](dist/ha-carlinko-cards.js).
-2. Copy it to `/config/www/ha-carlinko-cards.js`.
+1. Download every file from [GitHub Releases](https://github.com/NeillHerbst/ha-carlinko-cards/releases) or from [dist](dist) on this branch.
+2. Copy them together to `/config/www/ha-carlinko-cards/`. The module loads the images from its own folder.
 3. Open **Settings → Dashboards → Resources**. Enable Advanced Mode in your profile if Resources is hidden.
-4. Add `/local/ha-carlinko-cards.js?v=0.2.0-rc2` as a **JavaScript module**. Match the version to your download.
+4. Add `/local/ha-carlinko-cards/ha-carlinko-cards.js?v=0.2.0-rc2` as a **JavaScript module**. Match the version to your download.
 5. Reload the dashboard, then add and configure a card using the examples below.
 
 ### Migrate from standalone cards
@@ -252,6 +252,6 @@ Artwork, integration compatibility, bug fixes, features, documentation and tests
 
 ## Credits
 
-Thanks to [sunsetseatime](https://github.com/sunsetseatime), the original Chery car card author, for the design and ten embedded Chery Q images, and to subsequent contributors for maintaining the three cards. See [attribution and redistribution status](docs/attribution.md). This is a community project independent of CarLinko, Chery and Jaecoo.
+Thanks to [sunsetseatime](https://github.com/sunsetseatime), the original Chery car card author, for the design and ten bundled Chery Q images, and to subsequent contributors for maintaining the three cards. See [attribution and redistribution status](docs/attribution.md). This is a community project independent of CarLinko, Chery and Jaecoo.
 
 See the [MIT licence](LICENSE) for newly authored project code and the attribution guide for bundled source notices and artwork permissions.

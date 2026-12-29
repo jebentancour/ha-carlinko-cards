@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createContext, runInContext } from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const bundle = read('dist/ha-carlinko-cards.js');
+const base = 'https://ha.test/local/community/ha-carlinko-cards/';
+const source = read('dist/ha-carlinko-cards.js');
+// The classic script runner has no import.meta.
+const bundle = source.replace('import.meta.url', JSON.stringify(base + 'ha-carlinko-cards.js?v=1'));
+const artworkFiles = JSON.parse(source.match(/const artworkFiles = (\{[^}]+\});/)[1]);
 const packPrelude = bundle.split('\n// Card registrations\n')[0];
 const withPacks = source => packPrelude + '\n' + source + '\n}';
 const names = ['chery-car-card', 'chery-condition-card', 'chery-trips-card'];
 function runtime() {
   const elements = new Map();
   const context = createContext({
-    window: {}, module: { exports: {} },
+    URL, window: {}, module: { exports: {} },
     HTMLElement: class { attachShadow() { this.shadowRoot = { querySelector: () => null }; } },
     document: { createElement: tag => ({ tag }) },
     customElements: {
@@ -35,15 +39,17 @@ test('individual card registrations and repeated bundle loads register each card
     for (const name of names) assert.equal(elements.get(name).getConfigElement().tag, name + '-editor');
   }
 });
-test('HACS manifest names the only distribution file and original embedded WebPs survive', () => {
+test('HACS manifest names the module and dist holds every artwork file unchanged', () => {
   assert.deepEqual(JSON.parse(read('hacs.json')), { name: 'CarLinko Cards', filename: 'ha-carlinko-cards.js' });
-  const images = [...read('src/vehicle-packs.js').matchAll(/UklGR[A-Za-z0-9+/=]{100,}/g)];
-  assert.equal(images.length, 14);
-  for (const [encoded] of images) {
-    const bytes = Buffer.from(encoded, 'base64');
+  const images = Object.entries(artworkFiles);
+  assert.equal(images.length, 19);
+  assert.deepEqual(readdirSync(new URL('../dist/', import.meta.url)).filter(name => !name.startsWith('.')).sort(),
+    [...images.map(([, file]) => file), 'ha-carlinko-cards.js'].sort());
+  for (const [name, file] of images) {
+    const bytes = readFileSync(new URL('../dist/' + file, import.meta.url));
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
     assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
-    assert.ok(bundle.includes(encoded));
+    assert.ok(bytes.equals(readFileSync(new URL('../assets/' + name + '.webp', import.meta.url))));
   }
 });
 test('legacy Vehicle YAML, discovery, manual override, BLE and unavailable readings', () => {
@@ -300,8 +306,7 @@ for (const name of names.slice(0, 2)) {
 }
 
 const model = 'jaecoo_j5_ev';
-const j5Asset = scene => 'data:image/webp;base64,' +
-  readFileSync(new URL('../assets/jaecoo-j5-ev/' + scene + '.webp', import.meta.url)).toString('base64');
+const j5Asset = scene => base + artworkFiles['jaecoo-j5-ev/' + scene];
 
 test('side views keep operational state independent of the selected pack and its fallbacks', () => {
   const { elements, context } = runtime();
@@ -322,7 +327,7 @@ test('side views keep operational state independent of the selected pack and its
   j5.setConfig({entities,vehicle_model:model});
   chery.hass = j5.hass = hass;
   const src = card => card.shadowRoot.innerHTML.match(/<img[^>]+src="([^"]+)"/)?.[1];
-  assert.ok(src(chery)?.startsWith('data:image/webp;base64,'));
+  assert.equal(src(chery), base + artworkFiles['chery-q-ev/car-day']);
   assert.equal(src(j5), j5Asset('car-day'));
   assert.notEqual(src(chery), src(j5));
 
@@ -366,7 +371,7 @@ test('J5 has five separate masks and a local transparent top view across Conditi
   for (const [key,image] of Object.entries(side.images)) assert.equal(image.src,j5Asset(key));
   assert.equal(condition.day.src,j5Asset('top'));
   assert.equal(condition.night,condition.day);
-  const top = Buffer.from(condition.day.src.split(',')[1],'base64');
+  const top = readFileSync(new URL('../assets/jaecoo-j5-ev/top.webp', import.meta.url));
   assert.ok(top.includes(Buffer.from('ALPH')) || (top.toString('ascii',12,16)==='VP8X' && (top[20]&0x10)));
   runInContext(bundle,context);
   const card = new (elements.get(names[1]))();

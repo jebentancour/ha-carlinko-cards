@@ -9,8 +9,9 @@ main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,350
 ha-card { display: block; }
 </style>
 <main></main>
-<script src="../dist/ha-carlinko-cards.js"></script>
-<script>
+<!-- Modules need HTTP: serve the repository root and open /tests/render.html. -->
+<script type="module" src="../dist/ha-carlinko-cards.js"></script>
+<script type="module">
 const data = {
   'sensor.demo_soc': [72, '%'],
   'sensor.demo_range': [196, 'km'],
