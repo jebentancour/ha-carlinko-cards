@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- The Vehicle Card image fades into the card in light themes too, like the Condition Card, and neither card shows a thin line under the image.
 - The Condition Card no longer rebuilds its images every second while the last reading is under a minute old, and keeps the selected colour in place when a reading changes.
 - The Condition Card discovers the ha-carlinko 12 V battery sensor.
 - The Trips Card discovers the ha-carlinko battery sensor from its translation key, so renamed or translated entity IDs work.

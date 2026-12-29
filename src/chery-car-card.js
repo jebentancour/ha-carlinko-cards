@@ -75,7 +75,7 @@
     set hass(h){
       this._hass=h;
       if(!this._all || this._ents!==h.entities){this._ents=h.entities;this.find();}
-      const sig=JSON.stringify([localize.signature(h),this._e,this._doors,this._windows,this._all.map(id=>{let s=h.states[id];return s?[s.state,s.attributes?.unit_of_measurement,s.attributes?.friendly_name,s.attributes?.hvac_action]:null;}),h.themes?.darkMode,Math.floor(Date.now()/60000)]);
+      const sig=JSON.stringify([localize.signature(h),this._e,this._doors,this._windows,this._all.map(id=>{let s=h.states[id];return s?[s.state,s.attributes?.unit_of_measurement,s.attributes?.friendly_name,s.attributes?.hvac_action]:null;}),Math.floor(Date.now()/60000)]);
       if(sig===this._sig)return;
       this._sig=sig;this.draw();
     }
@@ -237,7 +237,7 @@
       const diag=C.show_diagnostics===true||stale;
       const status=diag?`<div class="soft diag">${stale?T('Data May Be Stale')+' · ':''}${age===null?T('Last Reading Unknown'):age<60?T('Last Reading {count} s Ago',{count:Math.floor(age)}):T('Last Reading {count} min Ago',{count:Math.floor(age/60)})}</div>`:'';
       const hex=img&&!safeLocal?paintHex(C):null;
-      const html=`<style>${CSS}</style><ha-card class="${this._hass.themes?.darkMode?'dark':''}">
+      const html=`<style>${CSS}</style><ha-card>
         ${cardHeading}
         <div class="hero ${img?'':'plain'}" data-e="${esc(E.battery)}" tabindex="0" role="button">${img?`<img data-paint="${hex||''}" src="${esc(img)}" alt="">`:''}<div class="st"><i class="${isCharging?'pulse':''}" style="background:${dot}"></i>${esc(head)} · ${esc(locLabel)}</div>${screen}</div>
         ${C.show_charging!==false&&cells.length?`<div class="fg tiles charging-tiles">${cells.map(x=>`<div class="tile" data-e="${esc(x.entity)}" tabindex="0" role="button" aria-label="${esc(x.label+' '+x.value+' '+x.unit)}"><span class="soft tile-label">${esc(x.label)}</span><b class="tile-value">${esc(x.value)}</b><span class="soft tile-unit">${esc(x.unit)}</span></div>`).join('')}</div>`:''}
@@ -255,7 +255,7 @@
     :host{display:block;container-type:inline-size;} .title{font-size:clamp(16px,4.8cqw,22px);line-height:1.25;font-weight:700;text-align:left;overflow-wrap:anywhere;min-width:0} .title{padding:16px 0 12px} ha-card{background:var(--ha-card-background,var(--card-background-color,#1c1c1c));display:flex;flex-direction:column;overflow:hidden;border-radius:20px;height:100%;box-sizing:border-box;padding:0 18px 16px;color:var(--primary-text-color,#eee);}
     [data-e],[data-toggle]{cursor:pointer;} .soft{color:var(--secondary-text-color,#aaa);} button{font:inherit;}
     .hero{position:relative;margin:0 -18px;aspect-ratio:1280/708;background:#1a2230;overflow:hidden;} .hero img,.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
-    .dark .hero::after{content:"";position:absolute;inset:auto 0 0;height:22%;background:linear-gradient(transparent,var(--ha-card-background,var(--card-background-color,#1c1c1c)));}
+    .hero::after{content:"";position:absolute;inset:auto 0 -1px;height:22%;background:linear-gradient(transparent,var(--ha-card-background,var(--card-background-color,#1c1c1c)) calc(100% - 2px));}
     .st{position:absolute;left:12px;top:12px;font-size:12.5px;font-weight:600;color:#fff;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 9px;border-radius:15px;background:rgba(10,16,26,.68);} .st i{width:10px;height:10px;border-radius:50%;} .pulse{animation:pu 1.8s ease-in-out infinite;} @keyframes pu{50%{box-shadow:0 0 0 7px rgba(34,180,85,.22);}}
     .mt{position:absolute;right:21%;top:3%;display:flex;flex-direction:column;align-items:flex-end;padding:4px 10px 5px;border-radius:12px;background:rgba(9,15,26,.82);color:#fff;font-size:11px;line-height:1.2;} .mt.far{right:12%;} .mt b{font-size:18px;line-height:1.1;} .mt small{font-size:12px;font-weight:600;} .mt span{color:#dbe3ee;white-space:nowrap;}
     .fg.charging-tiles{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,86px),1fr));} .fg.charging-tiles .tile{background:color-mix(in srgb,#22b455 14%,var(--secondary-background-color,#80808020));}
