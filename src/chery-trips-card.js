@@ -8,11 +8,13 @@
   const DEFAULTS={history_days:10,recent_trip_count:5,minimum_trip_km:2,refresh_minutes:2,units:'metric',speed_gap_minutes:5,late_update_minutes:6,
     ignition_on:'on, true, 1, ready, hv ready, hv_ready, running, driving, active',
     ignition_off:'off, false, 0, not ready, not_ready, parked, inactive, stopped',
-    charging_on:'on, true, 1, charging, active, ac charging, dc charging, ac_charging, dc_charging, charging_ac, charging_dc, charging ac, charging dc',
-    charging_off:'off, false, 0, not charging, not_charging, notcharging, idle, stopped, complete, completed, charged, plugged in, plugged_in, plugged, connected, disconnected, awaiting charge, waiting, paused'};
+    charging_on:'on, true, 1, charging, active, ac charging, dc charging, ac_charging, dc_charging, charging_ac, charging_dc, charging ac, charging dc, hot_charging',
+    charging_off:'off, false, 0, not charging, not_charging, notcharging, idle, stopped, complete, completed, charged, plugged in, plugged_in, plugged, connected, disconnected, awaiting charge, waiting, paused, charge_complete, charge_canceled, stop_charging'};
   const TITLES={current:'Current / Last Trip',recent:'Recent Trips'};
   const METRICS={distance:['Distance','distance'],consumption:['Consumption','consumption'],duration:['Duration','duration'],avg_speed:['Average Speed','speed']};
   const ALIASES={odometer:['odometer','total_mileage','total_distance','mileage'],speed:['speed','vehicle_speed','current_speed'],soc:['soc','battery_soc','state_of_charge','traction_battery_soc','battery_level','battery_percentage'],ignition:['ignition','ignition_state','ignition_status','hv_ready','vehicle_ready','ready','power_state'],charging:['charging_status','charging_state','is_charging','charging','charge_status','charge_state']};
+  // Exact translation keys only: as an entity ID suffix, 'battery' also matches a 12 V battery.
+  const TRANSLATION_KEYS={soc:['battery']};
   const norm=v=>String(v??'').trim().toLowerCase(), key=v=>norm(v).replace(/[^a-z0-9]+/g,'_');
   const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const num=v=>v===null||v===undefined||typeof v==='boolean'||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v);
@@ -48,8 +50,8 @@
     const registry=Object.entries(h.entities||{}).map(([id,e])=>({...e,id:e.entity_id||id})).filter(e=>!e.disabled_by);
     const compatible=e=>{
       const name=key(e.id.split('.')[1]);
-      return /^(sensor|binary_sensor|switch)\./.test(e.id)&&Object.values(ALIASES).some(list=>
-        list.some(a=>key(e.translation_key)===a||name===a||name.endsWith('_'+a)));
+      return /^(sensor|binary_sensor|switch)\./.test(e.id)&&(Object.values(TRANSLATION_KEYS).flat().includes(e.translation_key)||Object.values(ALIASES).some(list=>
+        list.some(a=>key(e.translation_key)===a||name===a||name.endsWith('_'+a))));
     };
     const ids=[...new Set(registry.filter(e=>/car[_-]?linko/i.test(e.platform||'')&&e.device_id&&compatible(e)).map(e=>e.device_id))];
     const device=c.device||c.device_id||(ids.length===1?ids[0]:null);
@@ -57,6 +59,8 @@
     const out={};
     for(const k of REQUIRED){
       if(Object.hasOwn(c.entities||{},k)){out[k]=c.entities[k];continue;}
+      const exact=pool.find(e=>TRANSLATION_KEYS[k]?.includes(e.translation_key)&&e.id.startsWith('sensor.'));
+      if(exact){out[k]=exact.id;continue;}
       for(const a of ALIASES[k]){
         const e=pool.find(e=>key(e.translation_key)===a)||pool.find(e=>key(e.id.split('.')[1])===a||key(e.id.split('.')[1]).endsWith('_'+a));
         if(e&&/^(sensor|binary_sensor|switch)\./.test(e.id)){out[k]=e.id;break;}
@@ -164,7 +168,8 @@
       // A following active charge is never counted as part of a drive.
       if(state.charging===true){
         if(trip){trip.uncertainEnd=true;const x=finish(t,before);if(x)trips.push(x);trip=null;}
-        commitStaged();preMove=null;seenParked=false;continue;
+        // Unplugging and ignition-on can arrive together, so keep a parked state seen while charging.
+        commitStaged();preMove=null;seenParked=state.ignition===false;continue;
       }
       if(state.charging===null){
         if(trip?.moved)skipped++;trip=null;commitStaged();preMove=null;seenParked=false;continue;

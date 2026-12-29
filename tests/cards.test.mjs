@@ -402,3 +402,86 @@ for (const name of names.slice(0,2)) {
     assert.equal(events.at(-1).custom_colour,'#124578');
   });
 }
+
+// Translation keys, entity IDs and states as created by the ha-carlinko integration.
+function carlinkoFixture(rows) {
+  const entities = {}, states = {};
+  for (const [id, translation_key, state, unit] of rows) {
+    entities[id] = { device_id: 'demo', platform: 'carlinko', translation_key };
+    states[id] = { state, attributes: { unit_of_measurement: unit } };
+  }
+  return { entities, states };
+}
+
+test('Condition discovers the ha-carlinko 12 V battery by key or entity ID', () => {
+  const { elements, context } = runtime();
+  runInContext(bundle, context);
+  for (const row of [['sensor.demo_bateria_12v', 'volt12', '13.0', 'V'], ['sensor.demo_12v_battery', undefined, '13.0', 'V']]) {
+    const card = new (elements.get(names[1]))();
+    card.setConfig({ device: 'demo' });
+    card.hass = carlinkoFixture([['sensor.demo_battery_level', 'battery', '91', '%'], row]);
+    assert.match(card.shadowRoot.innerHTML, new RegExp('data-e="' + row[0] + '"[^>]*>.*?13\\.0 V'));
+  }
+});
+
+test('Condition shows indirect tyre status only without a pressure entity', () => {
+  const { elements, context } = runtime();
+  runInContext(bundle, context);
+  const html = (rows, config = {}) => {
+    const card = new (elements.get(names[1]))();
+    card.setConfig(config);
+    card.hass = carlinkoFixture(rows);
+    return card.shadowRoot.innerHTML;
+  };
+  const state = value => ['sensor.demo_tyre_front_left_status', 'tyre_front_left_state', value];
+  assert.match(html([state('normal')]), /value status normal"[^>]*>Normal</);
+  assert.match(html([state('insufficient')]), /value status warning"[^>]*>Insufficient</);
+  assert.match(html([state('under_inflated')]), /value status critical"[^>]*>Under-inflated</);
+  assert.match(html([state('unavailable')]), /value status unknown"[^>]*>Unknown</);
+  assert.doesNotMatch(html([state('normal')], { display: { pressure: 'warnings' } }), /value status/);
+  const both = html([state('normal'), ['sensor.demo_tyre_front_left_pressure', 'tyre_front_left_pressure', '44.2', 'psi']]);
+  assert.doesNotMatch(both, /value status/);
+  assert.match(both, />3\.0<span class="unit">bar/);
+});
+
+test('Trips discovers the ha-carlinko battery regardless of its entity ID and never the 12 V one', () => {
+  const { context } = runtime();
+  runInContext(bundle, context);
+  const { findEntities } = context.module.exports;
+  const twelve = ['sensor.demo_12v_battery', 'volt12', '13.0', 'V'];
+  const others = [twelve, ['sensor.demo_odometer', 'odometer', '1', 'km']];
+  for (const id of ['sensor.demo_battery_level', 'sensor.demo_nivel_de_bateria'])
+    assert.equal(findEntities({}, carlinkoFixture([...others, [id, 'battery', '91', '%']])).soc, id);
+  assert.equal(findEntities({}, carlinkoFixture(others)).soc, undefined);
+});
+
+test('Trips keeps drives that follow any ha-carlinko charging state', () => {
+  const { context } = runtime();
+  runInContext(bundle, context);
+  const { reconstruct } = context.module.exports;
+  const entities = { odometer: 'sensor.odo', speed: 'sensor.speed', soc: 'sensor.soc', ignition: 'binary_sensor.ignition', charging: 'sensor.status' };
+  const start = Date.UTC(2026, 0, 1);
+  const drive = (charging, ignition = [[0, 'off'], [600, 'on'], [1200, 'off']]) => {
+    const history = {};
+    const add = (key, unit, rows) => {
+      history[entities[key]] = rows.map(([seconds, state]) =>
+        ({ t: start + seconds * 1000, state: String(state), attributes: { unit_of_measurement: unit } }));
+    };
+    add('odometer', 'km', [[0, 100], [900, 105], [1200, 110]]);
+    add('speed', 'km/h', [[0, 0], [610, 60], [900, 61], [1195, 0]]);
+    add('soc', '%', [[0, 80], [1200, 76]]);
+    add('ignition', '', ignition);
+    add('charging', '', charging);
+    return reconstruct(history, entities, { battery_kwh: 50 }, start, start + 3600000).trips;
+  };
+  for (const state of ['idle', 'charge_complete', 'charge_canceled', 'stop_charging'])
+    assert.equal(drive([[0, state]]).length, 1, state);
+  for (const state of ['charging', 'hot_charging', 'charge_complete']) {
+    const trips = drive([[0, state], [600, 'idle']]);
+    assert.equal(trips.length, 1, state + ' ends with ignition-on');
+    assert.equal(trips[0].distance, 10);
+  }
+  for (const state of ['charging', 'hot_charging']) assert.equal(drive([[0, state]]).length, 0, state);
+  // Without a known parked state the start of the drive is unknown.
+  assert.equal(drive([[0, 'charging'], [600, 'idle']], [[0, 'on'], [1200, 'off']]).length, 0);
+});

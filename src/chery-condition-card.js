@@ -32,7 +32,7 @@
     lock:['lock','door_lock','central_lock','vehicle_lock','lock_status'],
     boot:['liftgate','boot','trunk','tailgate','boot_open','trunk_open'],
     climate:['climate','ac','air_con','air_conditioning','ac_compressor'],
-    voltage:['battery_12v_voltage','12v_battery_voltage','auxiliary_battery_voltage','battery_voltage','12v_voltage','aux_battery_voltage','low_voltage_battery','low_voltage_battery_voltage','battery_12v'],
+    voltage:['volt12','12v_battery','battery_12v_voltage','12v_battery_voltage','auxiliary_battery_voltage','battery_voltage','12v_voltage','aux_battery_voltage','low_voltage_battery','low_voltage_battery_voltage','battery_12v'],
     location:['at_home','ble_at_home','home_away','location'],
     last_reading:['last_reading','last_update','last_updated'],
     doors:['door','doors','door_open','doors_open'],windows:['windows','window','windows_open','window_open']
@@ -41,6 +41,7 @@
     const q=SHORT[i],rev=p.split('_').reverse().join('_');
     aliases['pressure_'+p]=['tyre_pressure_'+p,'tire_pressure_'+p,p+'_tyre_pressure',p+'_tire_pressure','pressure_'+p,'tyre_'+p+'_pressure','tire_'+p+'_pressure','tyre_pressure_'+q,'tire_pressure_'+q,'tpms_'+p+'_pressure','tyre_pressure_'+rev,'tire_pressure_'+rev,p+'_pressure'];
     aliases['temperature_'+p]=['tyre_temperature_'+p,'tire_temperature_'+p,'tyre_temp_'+p,'tire_temp_'+p,p+'_tyre_temperature',p+'_tire_temperature','temperature_'+p,'tyre_'+p+'_temperature','tire_'+p+'_temperature','tyre_temperature_'+q,'tire_temperature_'+q,'tpms_'+p+'_temperature','tyre_temperature_'+rev,'tire_temperature_'+rev,p+'_temperature'];
+    aliases['tyre_state_'+p]=['tyre_'+p+'_state','tire_'+p+'_state','tyre_'+p+'_status','tire_'+p+'_status'];
     aliases['door_'+p]=['door_'+p,p+'_door','door_'+q,'door_'+rev,p+'_door_open',...(i===0?['door_driver_left']:i===1?['door_driver_right']:[])];
     aliases['window_'+p]=['window_'+p,p+'_window','window_'+q,'window_'+rev,p+'_window_open'];
   });
@@ -88,6 +89,9 @@
     if((num(low)!==null&&v<=num(low))||(num(high)!==null&&v>=num(high)))return 'warning';
     return 'normal';
   }
+  // Cars with indirect monitoring report a status per wheel instead of a pressure.
+  const TYRE_STATES={normal:['Normal','normal'],insufficient:['Insufficient','warning'],incompatible:['Incompatible','warning'],under_inflated:['Under-inflated','critical']};
+  const tyreState=s=>own(TYRE_STATES,norm(s))?TYRE_STATES[norm(s)]:['Unknown','unknown'];
   const warn=s=>s==='critical'||s==='warning';
   const CSS=`
   :host{display:block}ha-card{background:var(--ha-card-background,var(--card-background-color,#1c1c1c));color:var(--primary-text-color,#eee);border-radius:20px;overflow:hidden;box-sizing:border-box;padding:0;position:relative;container-type:inline-size}
@@ -99,7 +103,7 @@
   .field{position:relative;flex:1;min-height:74cqw;margin-top:8px}.car{position:absolute;width:var(--vehicle-width,31%);height:var(--vehicle-height,90%);left:50%;top:50%;transform:translate(-50%,-50%);object-fit:contain;filter:drop-shadow(4px 8px 8px #0009);pointer-events:none}
   /* The wall light is above and left of the parked vehicle. Cast the shadow down-right. */
   .scene.night .car{filter:var(--vehicle-night-light,) drop-shadow(1px 2px 2px #0007) drop-shadow(2.8cqw 1.8cqw 1.35cqw rgba(0,0,0,.58))}
-  .tyre{position:absolute;width:29%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.15;text-shadow:0 1px 5px #000;box-sizing:border-box}.tyre .label{font-size:clamp(10px,3.1cqw,15px);color:#d2d2d2}.value{font-size:clamp(17px,6cqw,30px);font-weight:700;white-space:nowrap}.unit{font-size:clamp(9px,2.7cqw,13px);font-weight:400;color:#ddd;margin-left:3px}.temperature{font-size:clamp(11px,3.4cqw,17px)}.tyre hr{width:78%;margin:2px 0;border:0;border-bottom:1px solid #ffffff30}.tl,.bl{left:0}.tr,.br{right:0}.tl,.tr{top:var(--front-tyres,12%)}.bl,.br{bottom:var(--rear-tyres,12%)}
+  .tyre{position:absolute;width:29%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.15;text-shadow:0 1px 5px #000;box-sizing:border-box}.tyre .label{font-size:clamp(10px,3.1cqw,15px);color:#d2d2d2}.value{font-size:clamp(17px,6cqw,30px);font-weight:700;white-space:nowrap}.value.status{font-size:clamp(11px,3.6cqw,18px)}.unit{font-size:clamp(9px,2.7cqw,13px);font-weight:400;color:#ddd;margin-left:3px}.temperature{font-size:clamp(11px,3.4cqw,17px)}.tyre hr{width:78%;margin:2px 0;border:0;border-bottom:1px solid #ffffff30}.tl,.bl{left:0}.tr,.br{right:0}.tl,.tr{top:var(--front-tyres,12%)}.bl,.br{bottom:var(--rear-tyres,12%)}
   .unknown{color:#a7a7a7}.warning{color:#ffab40}.critical{color:#ff6565}.normal{color:#f0f0f0}.ok{color:#45ca70}
   .chips{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 12px 8px}.chip{display:inline-flex;align-items:center;gap:5px;font-size:clamp(10px,3.05cqw,14px);line-height:1.15;font-weight:600;padding:7px 10px;border-radius:100px;background:#292929;white-space:nowrap;border:0;font-family:inherit}.chip.warning{background:#533b20}.chip.critical{background:#572c2c}.chip.ok{background:#24332a}.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}.chip ha-icon{--mdc-icon-size:16px}.chip.unknown{background:#292929}.chips .chip{background:color-mix(in srgb,currentColor 14%,transparent);color:var(--primary-text-color,#eee)}.chips .ok{background:color-mix(in srgb,#22b455 18%,transparent)}.chips .ok .dot{color:#22b455}.chips .warning{background:color-mix(in srgb,#ffab40 20%,transparent)}.chips .warning :is(.dot,ha-icon){color:#ffab40}.chips .critical{background:#ac2323;color:white}
   .marker{position:absolute;z-index:3;display:flex;align-items:center;gap:2px;max-width:32%;transform:translateY(-50%);color:#ffad38;font-size:clamp(8px,2.45cqw,12px);font-weight:700;text-shadow:0 1px 4px black}.marker.left{right:var(--marker-edge,64%);flex-direction:row-reverse}.marker.right{left:var(--marker-edge,64%)}.marker i{width:clamp(8px,3cqw,20px);height:1px;background:currentColor;flex-shrink:1}.marker button{border:1px solid #ff9b32;background:#49301ce8;color:inherit;border-radius:8px;padding:4px;display:grid;place-items:center;flex:none}.marker ha-icon{--mdc-icon-size:clamp(14px,4.1cqw,21px)}.marker .words{line-height:1.05}.boot-marker{position:absolute;z-index:4;left:50%;bottom:var(--boot-bottom,1%);transform:translateX(-50%);max-width:100%}
@@ -150,10 +154,11 @@
         const pk='pressure_'+p,tk='temperature_'+p,pv=pressure(n(pk),u(pk)),tv=tempC(n(tk),u(tk));
         const ps=severity(pv,t.pressure_low,t.pressure_critical_low,t.pressure_high,t.pressure_critical_high),ts=severity(tv,null,null,t.temperature_high,t.temperature_critical_high);
         const pm=mode(c,'pressure'),tm=mode(c,'temperature'),pvshow=show(pm,warn(ps))&&!!E[pk],tvshow=show(tm,warn(ts))&&!!E[tk];
-        if(!pvshow&&!tvshow)return '';
+        const sk='tyre_state_'+p,[label,ss]=tyreState(s(sk)),svshow=!E[pk]&&!!E[sk]&&show(pm,warn(ss));
+        if(!pvshow&&!tvshow&&!svshow)return '';
         const pu=c.pressure_unit==='psi'?'psi':c.pressure_unit==='kPa'?'kPa':'bar',val=pv===null?'–':(pv*(pu==='psi'?14.5037738:pu==='kPa'?100:1)).toFixed(pu==='bar'?1:0);
         const tu=c.temperature_unit==='°F'?'°F':'°C',temp=tv===null?'–':Math.round(tu==='°F'?tv*9/5+32:tv)+tu;
-        return '<div class="tyre '+['tl','tr','bl','br'][i]+'"><span class="label">'+NAMES[i]+'</span>'+(pvshow?'<span class="value '+ps+'"'+tap(E[pk])+'>'+val+'<span class="unit">'+(pv===null?'':pu)+'</span></span>':'')+(tvshow?'<span class="temperature '+ts+'"'+tap(E[tk])+'>'+temp+'</span>':'')+'<hr></div>';
+        return '<div class="tyre '+['tl','tr','bl','br'][i]+'"><span class="label">'+NAMES[i]+'</span>'+(pvshow?'<span class="value '+ps+'"'+tap(E[pk])+'>'+val+'<span class="unit">'+(pv===null?'':pu)+'</span></span>':'')+(svshow?'<span class="value status '+ss+'"'+tap(E[sk])+'>'+label+'</span>':'')+(tvshow?'<span class="temperature '+ts+'"'+tap(E[tk])+'>'+temp+'</span>':'')+'<hr></div>';
       }).join('');
       let markers='';
       POS.forEach((p,i)=>{
@@ -255,7 +260,7 @@
     appearanceOptions:[select('background','Background',[['auto','Automatic Driveway'],['day','Daytime Driveway'],['night','Nighttime Driveway'],['studio','Studio']])],
     model:[select('vehicle_model','Vehicle Model',vehiclePacks.modelOptions)],
     appearance:[],
-    tyres:[select('pressure_unit','Pressure units',[['bar','bar'],['psi','psi'],['kPa','kPa']]),select('temperature_unit','Temperature units',[['°C','°C'],['°F','°F']]),...POS.flatMap((p,i)=>[entity('pressure_'+p,NAMES[i]+' Tyre Pressure'),entity('temperature_'+p,NAMES[i]+' Tyre Temperature')])],
+    tyres:[select('pressure_unit','Pressure units',[['bar','bar'],['psi','psi'],['kPa','kPa']]),select('temperature_unit','Temperature units',[['°C','°C'],['°F','°F']]),...POS.flatMap((p,i)=>[entity('pressure_'+p,NAMES[i]+' Tyre Pressure'),entity('temperature_'+p,NAMES[i]+' Tyre Temperature'),entity('tyre_state_'+p,NAMES[i]+' Tyre Status')])],
     doors:[entity('doors','All doors (optional)'),...POS.map((p,i)=>entity('door_'+p,NAMES[i]+' Door'))],
     windows:[entity('windows','All windows (optional)'),...POS.map((p,i)=>entity('window_'+p,NAMES[i]+' Window'))],
     security:[entity('lock','Lock status'),entity('boot','Boot status'),entity('climate','Climate status'),entity('location','Home / away')],

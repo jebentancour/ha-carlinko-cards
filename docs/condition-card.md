@@ -25,6 +25,8 @@ Pressure display supports bar, kPa and psi. Temperature display supports °C and
 
 Under `entities`, use `lock`, `boot`, `climate`, `location`, `voltage`, `last_reading`, aggregate `doors`/ `windows`, or four position-specific keys per group. Combine `pressure_`, `temperature_`, `door_`, or `window_` with `front_left`, `front_right`, `rear_left`, `rear_right`. An explicit override wins over discovery.
 
+Cars with indirect tyre monitoring show a status for each wheel. Discovery uses it when no pressure entity is available, or map `tyre_state_front_left`, `tyre_state_front_right`, `tyre_state_rear_left` and `tyre_state_rear_right`. Recognised states are `normal`, `insufficient`, `incompatible` and `under_inflated`. The status follows the `pressure` display setting.
+
 Under `display`, choose `always`, `warnings` or `hidden` for `pressure`, `temperature`, `doors`, `windows`, `lock`, `boot`, `climate`, `voltage` or `diagnostics`. Climate defaults to `warnings`, and all other groups default to `always`. Position markers appear only for open conditions and respect their group's hidden setting.
 
 Thresholds are optional and use canonical units even when the display uses other units.
