@@ -216,12 +216,14 @@
       const volts=this.n('volts'),amps=powerKind==='Wall power'?(this.n('amps')??(volts>90&&C.derive_amps===true?kw*1000/volts:null)):null;
       const head=isCharging?'Charging'+(connector?' · '+connector.toUpperCase():''):driving?'On the Road':complete?'Charge Complete · Plugged In':connected?(charging===false?'Plugged In · Not Charging':'Plugged In · Charging Status Unknown'):charging===null?'Charging Status Unknown':ready?'Ready · Stationary':pct===null?'Battery Unavailable':'Parked';
       const locLabel=location==='home'?'Home':location==='away'?'Away':'Location Unknown';
-      const scenario=connected?(connector==='dc'?'fast':connector==='ac'&&location==='home'?'plug':connector==='ac'&&location==='away'?'public-ac':null):driving?'road':charging===false?(location==='home'?'car':location==='away'?'town':null):null;
+      // Optional artwork choice only. The reported location and charger scope stay unknown.
+      const place=location==='unknown'&&['home','away'].includes(C.unknown_location_scene)?C.unknown_location_scene:location;
+      const scenario=connected?(connector==='dc'?'fast':connector==='ac'&&place==='home'?'plug':connector==='ac'&&place==='away'?'public-ac':null):driving?'road':charging===false?(place==='home'?'car':place==='away'?'town':null):null;
       const night=this.s('sun.sun')==='below_horizon',pic=scenario?scenario+(night?'-night':'-day'):null;
       const custom=C.images||{},localImage=custom[pic]||custom[scenario]||custom.default;
       const safeLocal=typeof localImage==='string'&&/^\/(?:local|media)\//.test(localImage)?localImage:null;
       const pack=vehiclePacks.get(C,'side');
-      const builtIn=vehiclePacks.sideImage(pack,scenario,{driving,location,lighting:night?'night':'day'});
+      const builtIn=vehiclePacks.sideImage(pack,scenario,{driving,location:place,lighting:night?'night':'day'});
       const img=C.show_image===false?null:safeLocal||(C.image_pack!=='none'?builtIn?.src:null);
       const dot=isCharging?'#22b455':driving?'#3d94f2':complete?'#22b455':connected?(charging===false?'#ffab40':'#aab6c4'):charging===null?'#aab6c4':ready?'#2dd4bf':pct===null?'#ebae57':'#aab6c4';
       const screen=kw===null||C.show_charging===false?'':`<div class="mt ${connector==='dc'?'far':''}" data-e="${esc(powerId)}" tabindex="0" role="button"><b>${kw>=10?Math.round(kw):kw.toFixed(1)}<small> kW</small></b><span>${esc({'Wall power':'Wall Power','Vehicle power':'Vehicle Power','Estimated battery power':'Estimated Battery Power'}[powerKind]||powerKind)}</span>${amps!==null?`<span>${Math.round(amps)} A${volts>90?' at '+Math.round(volts)+' V':''}</span>`:''}</div>`;
@@ -308,7 +310,7 @@
   const EDITOR_DEFAULTS={
     vehicle_colour:'cream',location_on_means_home:true,charger_scope:'home',power_source:'auto',
     charging_power_fallback:false,verify_charging_with_meter:true,charging_threshold_kw:0.3,charging_efficiency:0.88,
-    target_soc:100,distance_unit:'auto',show_oem_range:true,show_image:true,
+    target_soc:100,distance_unit:'auto',show_oem_range:true,show_image:true,unknown_location_scene:'none',
     show_consumption:true,show_energy:false,show_diagnostics:false,show_condition:true,
     stale_after_minutes:0
   };
@@ -436,6 +438,7 @@
       appearanceOptions:[
         select('distance_unit','Display Units',[['auto','Automatic'],['km','Kilometres'],['mi','Miles']]),
         bool('show_oem_range','Show OEM range'),bool('show_image','Show image'),
+        select('unknown_location_scene','Scene for Unknown Location',[['none','Plain Header'],['home','Home'],['away','Away']]),
         bool('show_energy','Show remaining energy'),bool('show_condition','Show warnings')
       ],
       overrides:OVERRIDES.flatMap(f=>f.name==='location'&&v('location')?[f,bool('location_on_means_home','Location binary sensor on means home')]:[f]),

@@ -587,3 +587,21 @@ test('Trips keeps a drive whose charging status updates after ignition-on', () =
   assert.equal(drive([[0, 'charging'], [610, 'idle']], { ignition: [[0, 'on'], [1200, 'off']] }).length, 0);
   assert.equal(drive([[0, 'charging']]).length, 0);
 });
+
+test('Vehicle uses the optional scene for an unknown location without claiming a location', () => {
+  const { elements, context } = runtime();
+  runInContext(bundle, context);
+  const hass = carlinkoFixture([['sensor.demo_battery_level', 'battery', '91', '%'], ['binary_sensor.demo_charging', 'charging', 'off'], ['sensor.demo_charging_status', 'charging_status', 'idle']]);
+  const src = (config, home) => {
+    const card = new (elements.get(names[0]))();
+    card.setConfig({ vehicle_model: model, ...config });
+    card.hass = home ? { ...hass, states: { ...hass.states, 'sensor.place': { state: home } } } : hass;
+    const html = card.shadowRoot.innerHTML;
+    if (!home) assert.match(html, /Parked · Location Unknown/);
+    return html.match(/<img[^>]+src="([^"]+)"/)?.[1];
+  };
+  for (const value of [undefined, 'none', 'invalid']) assert.equal(src({ unknown_location_scene: value }), undefined);
+  assert.equal(src({ unknown_location_scene: 'home' }), j5Asset('car-day'));
+  assert.equal(src({ unknown_location_scene: 'away' }), j5Asset('town-day'));
+  assert.equal(src({ unknown_location_scene: 'home', location: 'sensor.place' }, 'not_home'), j5Asset('town-day'));
+});

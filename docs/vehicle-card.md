@@ -29,6 +29,8 @@ The charging binary sensor, connector and detailed status distinguish active cha
 
 BLE `at_home` maps on to home and off to away. A custom `location` tracker or binary sensor overrides it. Set `location_on_means_home: false` to invert the custom binary sensor. Unavailable location stays unknown.
 
+Set `unknown_location_scene` to `home` or `away` to show that artwork when the location is unknown, for example with a cloud-only connection. The default, `none`, keeps the plain header. It changes the picture only: the label still reads Location Unknown and a home-scoped wall meter stays ineligible.
+
 ## Appearance and warnings
 
 Set paint under **Vehicle Appearance**, including a custom colour with the native Home Assistant colour wheel. Clearing it restores the saved preset. YAML uses `vehicle_colour` and quoted `custom_colour` hex. Day and night follow `sun.sun`. For another vehicle use `image_pack: none`, `show_image: false` or local replacement images under `images`. Optional lock, boot, door, window, climate and last-reading entities provide condition and stale telemetry warnings. Explicit null entity overrides disable the corresponding discovery.
