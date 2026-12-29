@@ -104,7 +104,7 @@
     ev.sort((a,b)=>a.t-b.t||a.rawTime-b.rawTime);
     const coverageStart=REQUIRED.every(k=>seen[k]!==undefined)?Math.max(...Object.values(seen)):null;
     const state={odometer:null,speed:null,soc:null,ignition:null,charging:null};
-    let trip=null,staged=null,preMove=null,prev=from,seenParked=false,skipped=0;
+    let trip=null,staged=null,preMove=null,lateCharge=null,prev=from,seenParked=false,skipped=0;
     const lateWindow=c.late_update_minutes*60000;
     // Individual HA entities from one vehicle update can be timestamped milliseconds apart.
     const sampleWindow=250;
@@ -118,13 +118,13 @@
         else {target.moving+=elapsed/1000;target.speedDistance+=speed*elapsed/3600000;}
       }
     }
-    function start(t,before){
-      if(!seenParked||state.ignition!==true||state.charging!==false)return;
+    function start(t,before,late=null){
+      if(!(seenParked||late)||state.ignition!==true||state.charging!==false)return;
       // Speed can report before ignition. Accept only a short, continuously moving,
       // otherwise parked/noncharging lead-in with a known baseline.
-      const lead=preMove&&t-preMove.time<=120000&&state.speed>1?preMove:null;
+      const lead=late?late.lead:preMove&&t-preMove.time<=120000&&state.speed>1?preMove:null;
       const baseline=lead?.baseline||before;
-      const delayedStart=state.speed>1&&baseline.odometer!==null&&state.odometer!==null&&state.odometer>baseline.odometer;
+      const delayedStart=!!late?.lead||state.speed>1&&baseline.odometer!==null&&state.odometer!==null&&state.odometer>baseline.odometer;
       trip={start:lead?.time??t,odo0:baseline.odometer??state.odometer,soc0:lead?baseline.soc:(baseline.soc??state.soc),odo1:state.odometer,soc1:state.soc,moved:!!lead,moving:lead?.moving??0,movingKnown:lead?.movingKnown??true,speedDistance:lead?.speedDistance??0,maxSpeed:Math.max(lead?.maxSpeed??0,state.speed??0),delayedStart,uncertainEnd:false,distanceValid:true,energyValid:lead?lead.energyValid:true,lastSpeed:t,lastOdo:state.odometer};
       preMove=null;
     }
@@ -155,6 +155,7 @@
     for(let i=0;i<ev.length;){
       const t=ev[i].t, before=snapshot(),delta=Math.max(0,t-prev);
       if(trip)trackSpeed(trip,before.speed,delta,t);
+      else if(lateCharge?.lead)trackSpeed(lateCharge.lead,before.speed,delta,t);
       else if(preMove)trackSpeed(preMove,before.speed,delta,t);
       const changed=new Set();
       // Apply different fields from a near-simultaneous acquisition as one batch.
@@ -169,16 +170,27 @@
       if(state.charging===true){
         if(trip){trip.uncertainEnd=true;const x=finish(t,before);if(x)trips.push(x);trip=null;}
         // Unplugging and ignition-on can arrive together, so keep a parked state seen while charging.
+        // The charging status can lag behind ignition-on. Remember that start and
+        // any movement, which a charging car cannot make, until the status changes.
+        if(state.ignition!==true)lateCharge=null;
+        else if(before.ignition===false&&seenParked)lateCharge={baseline:before,lead:null};
+        if(lateCharge){
+          const {baseline}=lateCharge,moving=state.speed>1;
+          const travelled=baseline.odometer!==null&&state.odometer>baseline.odometer;
+          if(!lateCharge.lead&&(moving||travelled))lateCharge.lead={time:t,baseline:{...baseline,soc:before.soc},energyValid:before.soc!==null&&state.soc!==null,moving:0,movingKnown:moving,speedDistance:0,maxSpeed:state.speed??0,lastSpeed:t};
+          else if(lateCharge.lead&&changed.has('speed')){lateCharge.lead.lastSpeed=t;lateCharge.lead.maxSpeed=Math.max(lateCharge.lead.maxSpeed,state.speed??0);}
+        }
         commitStaged();preMove=null;seenParked=state.ignition===false;continue;
       }
       if(state.charging===null){
-        if(trip?.moved)skipped++;trip=null;commitStaged();preMove=null;seenParked=false;continue;
+        lateCharge=null;if(trip?.moved)skipped++;trip=null;commitStaged();preMove=null;seenParked=false;continue;
       }
       if(state.ignition===null){
-        if(trip?.moved)skipped++;trip=null;commitStaged();preMove=null;seenParked=false;continue;
+        lateCharge=null;if(trip?.moved)skipped++;trip=null;commitStaged();preMove=null;seenParked=false;continue;
       }
       // Wait for a known parked state before accepting a new ignition session.
       if(state.ignition===false){
+        lateCharge=null;
         if(trip){
           // Accept same-timestamp final readings, then allow a short late odometer/SOC update.
           if(state.odometer===null||state.odometer<trip.lastOdo)trip.distanceValid=false;
@@ -218,6 +230,8 @@
       }
       if(staged)commitStaged();
       if(!trip&&before.ignition===false)start(t,before);
+      else if(!trip&&lateCharge)start(t,before,lateCharge);
+      lateCharge=null;
       if(trip){
         if(changed.has('speed')){trip.lastSpeed=t;trip.maxSpeed=Math.max(trip.maxSpeed,state.speed??0);}
         if(state.speed>1||(state.odometer!==null&&trip.odo0!==null&&state.odometer>trip.odo0))trip.moved=true;

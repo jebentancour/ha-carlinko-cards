@@ -552,3 +552,38 @@ test('Trips shows distance and duration without a battery capacity', async () =>
   assert.match(html, /Consumption<\/div><div class="value">–/);
   assert.match(html, /Duration<\/div><div class="value">15/);
 });
+
+test('Trips keeps a drive whose charging status updates after ignition-on', () => {
+  const { context } = runtime();
+  runInContext(bundle, context);
+  const { reconstruct } = context.module.exports;
+  const entities = { odometer: 'sensor.odo', speed: 'sensor.speed', soc: 'sensor.soc', ignition: 'binary_sensor.ignition', charging: 'sensor.status' };
+  const start = Date.UTC(2026, 0, 1);
+  const drive = (charging, overrides = {}) => {
+    const series = {
+      odometer: [[0, 100], [900, 105], [1200, 110]], speed: [[0, 0], [630, 60], [900, 61], [1195, 0]],
+      soc: [[0, 80], [1200, 76]], ignition: [[0, 'off'], [600, 'on'], [1200, 'off']], charging, ...overrides
+    };
+    const units = { odometer: 'km', speed: 'km/h', soc: '%' };
+    const history = Object.fromEntries(Object.entries(series).map(([key, rows]) => [entities[key], rows.map(([seconds, state]) =>
+      ({ t: start + seconds * 1000, state: String(state), attributes: { unit_of_measurement: units[key] } }))]));
+    return reconstruct(history, entities, { battery_kwh: 50 }, start, start + 3600000).trips;
+  };
+  // Status changes before moving: the trip starts when charging ends.
+  let trips = drive([[0, 'charging'], [610, 'idle']]);
+  assert.equal(trips.length, 1);
+  assert.equal(trips[0].distance, 10);
+  assert.equal(trips[0].duration, 590);
+  // Status changes while already moving: the trip starts at the first movement.
+  trips = drive([[0, 'charging'], [700, 'idle']]);
+  assert.equal(trips.length, 1);
+  assert.equal(trips[0].distance, 10);
+  assert.equal(trips[0].duration, 570);
+  assert.equal(trips[0].consumption, 20);
+  assert.equal(trips[0].confidence.duration, 'reduced');
+  // Sitting in a charging car is not a trip, nor is time after an unknown state.
+  assert.equal(drive([[0, 'charging'], [610, 'idle']], { odometer: [[0, 100]], speed: [[0, 0]] }).length, 0);
+  assert.equal(drive([[0, 'charging'], [605, 'unavailable'], [610, 'idle']]).length, 0);
+  assert.equal(drive([[0, 'charging'], [610, 'idle']], { ignition: [[0, 'on'], [1200, 'off']] }).length, 0);
+  assert.equal(drive([[0, 'charging']]).length, 0);
+});

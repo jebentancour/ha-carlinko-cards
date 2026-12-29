@@ -15,7 +15,7 @@
 - The Condition Card no longer rebuilds its images every second while the last reading is under a minute old, and keeps the selected colour in place when a reading changes.
 - The Condition Card discovers the ha-carlinko 12 V battery sensor.
 - The Trips Card discovers the ha-carlinko battery sensor from its translation key, so renamed or translated entity IDs work.
-- The Trips Card recognises the `charge_complete`, `charge_canceled`, `stop_charging` and `hot_charging` states, and keeps trips that start in the same update that ends a charge.
+- The Trips Card recognises the `charge_complete`, `charge_canceled`, `stop_charging` and `hot_charging` states, and keeps trips that start in the same update that ends a charge, or before the charging status catches up.
 
 ## v0.2.0-rc2
 

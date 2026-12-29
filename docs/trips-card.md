@@ -42,7 +42,9 @@ while charging is inactive. Movement confirms the candidate. Ignition-off
 closes the trip, including stationary time with ignition on. A short
 speed-confirmed lead-in (up to 120 seconds) before ignition-on can be included
 when a known parked baseline is present and speed stays positive. Charging
-prevents trip detection, and unknown ignition/charging invalidates a candidate.
+prevents trip detection. If the charging status changes after ignition-on, the
+trip starts then, or at the first movement seen before it, with reduced timing
+confidence in that case. An unknown ignition/charging invalidates a candidate.
 The first open trip at the history boundary is excluded because its start is
 unknown. Completed trips below the minimum distance are excluded. Odometer
 rollback and implausible average speeds are rejected, except that a detected
