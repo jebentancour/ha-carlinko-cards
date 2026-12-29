@@ -253,7 +253,10 @@
   }
   const CSS = `
     :host{display:block;container-type:inline-size;} .title{font-size:clamp(16px,4.8cqw,22px);line-height:1.25;font-weight:700;text-align:left;overflow-wrap:anywhere;min-width:0} .title{padding:16px 0 12px} ha-card{background:var(--ha-card-background,var(--card-background-color,#1c1c1c));display:flex;flex-direction:column;overflow:hidden;border-radius:20px;height:100%;box-sizing:border-box;padding:0 18px 16px;color:var(--primary-text-color,#eee);}
-    [data-e],[data-toggle]{cursor:pointer;} .soft{color:var(--secondary-text-color,#aaa);} button{font:inherit;}
+    [data-e],[data-toggle]{cursor:pointer;} :is([data-e],[data-toggle]):focus-visible{outline:2px solid #4eb3ff;outline-offset:2px;} .big:focus-visible,button:focus-visible{border-radius:4px;}
+    /* The card clips its edges, so the image draws its focus outline inside. */
+    .hero:focus-visible{outline:none;} .hero:focus-visible::before{content:"";position:absolute;inset:4px;z-index:2;border:2px solid #4eb3ff;border-radius:16px;pointer-events:none;}
+    .soft{color:var(--secondary-text-color,#aaa);} button{font:inherit;}
     .hero{position:relative;margin:0 -18px;aspect-ratio:1280/708;background:#1a2230;} .hero img,.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
     .hero::after{content:"";position:absolute;inset:auto 0 -1px;height:7cqw;background:linear-gradient(transparent,var(--ha-card-background,var(--card-background-color,#1c1c1c)) calc(100% - 2px));}
     .st{position:absolute;left:12px;top:12px;font-size:12.5px;font-weight:600;color:#fff;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 9px;border-radius:15px;background:rgba(10,16,26,.68);} .st i{width:10px;height:10px;border-radius:50%;} .pulse{animation:pu 1.8s ease-in-out infinite;} @keyframes pu{50%{box-shadow:0 0 0 7px rgba(34,180,85,.22);}}
