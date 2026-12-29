@@ -17,6 +17,7 @@
 ### Fixed
 
 - The Vehicle Card image fades into the card in light themes too, like the Condition Card, with the same fade height, which stays below the wheels. Neither card shows a thin line under the image.
+- The keyboard focus outline of the Condition Card buttons is no longer hidden behind the image.
 - The Condition Card no longer rebuilds its images every second while the last reading is under a minute old, and keeps the selected colour in place when a reading changes.
 - The Condition Card discovers the ha-carlinko 12 V battery sensor.
 - The Trips Card discovers the ha-carlinko battery sensor from its translation key, so renamed or translated entity IDs work.
