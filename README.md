@@ -209,6 +209,10 @@ Open **Vehicle Appearance** on either image card and select **Custom** under **V
   </tr>
 </table>
 
+### Language
+
+The cards and their editors follow the language and number format in your Home Assistant user profile. English and Spanish are included, and other languages fall back to English. Titles and labels that you set yourself are never translated.
+
 ## Using your own vehicle images
 
 Add your own Vehicle Card imagery in the dashboard YAML editor. One default image can cover every state. You can also add different images for parked, driving or charging scenes in daylight and at night.

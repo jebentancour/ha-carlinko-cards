@@ -15,6 +15,10 @@ Keep existing card configurations compatible, including custom card and editor i
 
 All cards discover entities through [vehicle-discovery.js](src/vehicle-discovery.js). Add new entity names to its roles table. Use `aliases` for names that are safe as an entity ID suffix, and `keys` for names that should match a translation key only.
 
+## Translations
+
+Cards write their text in English and pass it through `localize.translator(hass)`. To add a language, copy the `es` table in [translations.js](src/translations.js) under the new language code and translate the values. Keep placeholders such as `{count}`. When you add or change text in a card or editor, update every table. The tests fail if a card or editor field has no Spanish translation.
+
 ## Vehicle artwork
 
 For dedicated support, consider both cards. The Vehicle Card needs suitable side-view scenes and paint masks. The Vehicle Condition Card needs compatible top-down artwork, paint masks, marker positions, and lighting and shadows for its driveway and studio scenes. Keep assets with the cards that use them. Document the provenance and redistribution rights for each asset, and preserve existing licences and author credits.

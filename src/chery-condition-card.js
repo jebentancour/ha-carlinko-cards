@@ -88,10 +88,11 @@
     disconnectedCallback(){clearInterval(this._timer)}
     set hass(h){this._hass=h;if(!this._c)return;if(this._registry!==h.entities||!this._e||!this._sig){this._registry=h.entities;const r=choose(this._c,h);this._e=r.out;this._multiple=r.multiple;}
       const ids=Object.values(this._e).filter(Boolean).concat('sun.sun');
-      const stamp=JSON.stringify([this._e,ids.map(id=>{const s=h.states[id];return [s?.state,s?.attributes?.unit_of_measurement,s?.attributes?.hvac_action]}),Math.floor(Date.now()/1000)]);
+      const stamp=JSON.stringify([localize.signature(h),this._e,ids.map(id=>{const s=h.states[id];return [s?.state,s?.attributes?.unit_of_measurement,s?.attributes?.hvac_action]}),Math.floor(Date.now()/1000)]);
       if(stamp===this._sig)return;this._sig=stamp;this.draw();
     }
     draw(){
+      const T=localize.translator(this._hass),N=v=>localize.number(this._hass,v);
       const c=this._c,E=this._e,h=this._hass,st=k=>h.states[E[k]],s=k=>st(k)?.state,n=k=>num(s(k)),u=k=>st(k)?.attributes?.unit_of_measurement,open=k=>openState(s(k)),t=c.thresholds||{};
       const bg=c.background||'auto',night=bg==='night'||(bg==='auto'&&h.states['sun.sun']?.state==='below_horizon'),studio=bg==='studio';
       const pack=vehiclePacks.get(c,'condition');
@@ -102,11 +103,11 @@
       const dm=mode(c,'doors'),wm=mode(c,'windows'),bm=mode(c,'boot'),lm=mode(c,'lock'),cm=mode(c,'climate','warnings'),vm=mode(c,'voltage');
       const dr=POS.map(p=>E['door_'+p]?open('door_'+p):null),wr=POS.map(p=>E['window_'+p]?open('window_'+p):null),ds=aggregate(dr,open('doors')),ws=aggregate(wr,open('windows')),bs=open('boot'),ls=lockState(s('lock')),cs=climateState(st('climate'));
       const dCount=dr.filter(Boolean).length,wCount=wr.filter(Boolean).length;
-      const summary=(kind,state,count,id,m)=>show(m,state===true)&&id?chip(state===true?(count===0?kind+' Open':count+' '+kind+(count===1?'':'s')+' Open'):state===false?kind+(kind==='Boot'?'':'s')+' Closed':kind+(kind==='Boot'?'':'s')+' Unknown',state===true?'warning':state===false?'ok':'unknown',id):'';
+      const summary=(kind,state,count,id,m)=>show(m,state===true)&&id?chip(T(state===true?(count===0?kind+' Open':count===1?'1 '+kind+' Open':'{count} '+kind+'s Open'):kind+(kind==='Boot'?'':'s')+(state===false?' Closed':' Unknown'),{count}),state===true?'warning':state===false?'ok':'unknown',id):'';
       const ids=(base,arr)=>E[base+'s']||E[base+'_'+POS[arr.findIndex(Boolean)]]||POS.map(p=>E[base+'_'+p]).find(Boolean);
-      let lock=E.lock&&show(lm,ls===true)?chip(ls===true?'Unlocked':ls===false?'Locked':'Lock Unknown',ls===true?'warning':ls===false?'ok':'unknown',E.lock,ls===true?'lock-open-variant':'lock'):'';
+      let lock=E.lock&&show(lm,ls===true)?chip(T(ls===true?'Unlocked':ls===false?'Locked':'Lock Unknown'),ls===true?'warning':ls===false?'ok':'unknown',E.lock,ls===true?'lock-open-variant':'lock'):'';
       const loc=norm(s('location'));
-      if(c.show_location===true&&E.location)lock+=chip(loc==='home'||loc==='on'?'Home':bad(loc)?'Location Unknown':'Away','normal',E.location);
+      if(c.show_location===true&&E.location)lock+=chip(T(loc==='home'||loc==='on'?'Home':bad(loc)?'Location Unknown':'Away'),'normal',E.location);
       const tyreParts=POS.map((p,i)=>{
         const pk='pressure_'+p,tk='temperature_'+p,pv=pressure(n(pk),u(pk)),tv=tempC(n(tk),u(tk));
         const ps=severity(pv,t.pressure_low,t.pressure_critical_low,t.pressure_high,t.pressure_critical_high),ts=severity(tv,null,null,t.temperature_high,t.temperature_critical_high);
@@ -115,24 +116,24 @@
         if(!pvshow&&!tvshow&&!svshow)return '';
         const pu=c.pressure_unit==='psi'?'psi':c.pressure_unit==='kPa'?'kPa':'bar',val=pv===null?'–':(pv*(pu==='psi'?14.5037738:pu==='kPa'?100:1)).toFixed(pu==='bar'?1:0);
         const tu=c.temperature_unit==='°F'?'°F':'°C',temp=tv===null?'–':Math.round(tu==='°F'?tv*9/5+32:tv)+tu;
-        return '<div class="tyre '+['tl','tr','bl','br'][i]+'"><span class="label">'+NAMES[i]+'</span>'+(pvshow?'<span class="value '+ps+'"'+tap(E[pk])+'>'+val+'<span class="unit">'+(pv===null?'':pu)+'</span></span>':'')+(svshow?'<span class="value status '+ss+'"'+tap(E[sk])+'>'+label+'</span>':'')+(tvshow?'<span class="temperature '+ts+'"'+tap(E[tk])+'>'+temp+'</span>':'')+'<hr></div>';
+        return '<div class="tyre '+['tl','tr','bl','br'][i]+'"><span class="label">'+T(NAMES[i])+'</span>'+(pvshow?'<span class="value '+ps+'"'+tap(E[pk])+'>'+N(val)+'<span class="unit">'+(pv===null?'':pu)+'</span></span>':'')+(svshow?'<span class="value status '+ss+'"'+tap(E[sk])+'>'+T(label)+'</span>':'')+(tvshow?'<span class="temperature '+ts+'"'+tap(E[tk])+'>'+temp+'</span>':'')+'<hr></div>';
       }).join('');
       let markers='';
       POS.forEach((p,i)=>{
         const d=dm!=='hidden'&&dr[i]===true,w=wm!=='hidden'&&wr[i]===true;if(!d&&!w)return;
-        const mk=(kind,key,ico)=>'<button type="button" data-e="'+esc(E[key])+'" title="'+NAMES[i]+' '+kind+' Open" aria-label="'+NAMES[i]+' '+kind+' Open">'+icon(ico)+'</button>';
-        markers+='<div class="marker '+(i%2?'right':'left')+'" style="top:'+pack.markerRows[i<2?0:1]+'%">'+(d?mk('Door','door_'+p,'car-door'): '')+(w?mk('Window','window_'+p,'car-door-lock'): '')+'<i></i><span class="words">'+(d&&w?'Door / Window':d?'Door Open':'Window Open')+'</span></div>';
+        const mk=(kind,key,ico)=>'<button type="button" data-e="'+esc(E[key])+'" title="'+T(NAMES[i]+' '+kind+' Open')+'" aria-label="'+T(NAMES[i]+' '+kind+' Open')+'">'+icon(ico)+'</button>';
+        markers+='<div class="marker '+(i%2?'right':'left')+'" style="top:'+pack.markerRows[i<2?0:1]+'%">'+(d?mk('Door','door_'+p,'car-door'): '')+(w?mk('Window','window_'+p,'car-door-lock'): '')+'<i></i><span class="words">'+T(d&&w?'Door / Window':d?'Door Open':'Window Open')+'</span></div>';
       });
-      if(bs===true&&bm!=='hidden')markers+='<div class="boot-marker">'+chip('Boot Open','warning',E.boot,'car-back')+'</div>';
+      if(bs===true&&bm!=='hidden')markers+='<div class="boot-marker">'+chip(T('Boot Open'),'warning',E.boot,'car-back')+'</div>';
       const v=volts(n('voltage'),u('voltage')),vs=severity(v,t.voltage_low,t.voltage_critical_low,t.voltage_high,t.voltage_critical_high);
       let chips=summary('Door',ds,dCount,ids('door',dr),dm)+summary('Window',ws,wCount,ids('window',wr),wm)+summary('Boot',bs,0,E.boot,bm);
-      if(E.voltage&&show(vm,warn(vs)))chips+=chip(v===null?'12 V Unknown':v.toFixed(1)+' V',vs,E.voltage);
-      if(E.climate&&show(cm,cs===true))chips+=chip(cs===true?'Climate On':cs===false?'Climate Off':'Climate Unknown',cs===true?'warning':cs===false?'ok':'unknown',E.climate,'fan');
+      if(E.voltage&&show(vm,warn(vs)))chips+=chip(v===null?T('12 V Unknown'):N(v.toFixed(1))+' V',vs,E.voltage);
+      if(E.climate&&show(cm,cs===true))chips+=chip(T(cs===true?'Climate On':cs===false?'Climate Off':'Climate Unknown'),cs===true?'warning':cs===false?'ok':'unknown',E.climate,'fan');
       const date=Date.parse(s('last_reading')),age=Number.isFinite(date)?Math.max(0,(Date.now()-date)/1000):null,stale=num(c.stale_after_minutes)>0&&age!==null&&age>num(c.stale_after_minutes)*60;
-      const diagMode=mode(c,'diagnostics','always'),diagText=(stale?'Data May Be Stale · ':'')+(age===null?'Last Reading Unknown':'Last Reading '+(age<60?Math.floor(age)+' s':Math.floor(age/60)+' min')+' Ago'),diag=text=>show(diagMode,stale)&& (E.last_reading||stale)?'<div class="diag '+(stale?'warning':'')+'"'+tap(E.last_reading)+'>'+text+'</div>':'';
+      const diagMode=mode(c,'diagnostics','always'),diagText=(stale?T('Data May Be Stale')+' · ':'')+(age===null?T('Last Reading Unknown'):age<60?T('Last Reading {count} s Ago',{count:Math.floor(age)}):T('Last Reading {count} min Ago',{count:Math.floor(age/60)})),diag=text=>show(diagMode,stale)&& (E.last_reading||stale)?'<div class="diag '+(stale?'warning':'')+'"'+tap(E.last_reading)+'>'+text+'</div>':'';
       const painted=paint&&this.paintedImage(paint,night,image);
-      const empty=!Object.values(E).some(Boolean)?'<div class="empty">'+(this._multiple?'Multiple cars found. Select a vehicle device.':'Select a CarLinko vehicle or manually select sensors.')+'</div>':'';
-      const html=text=>'<style>'+CSS+'</style><ha-card><div class="scene '+(studio?'studio':night?'night':'')+'" style=\'--driveway:'+background+layout+'\'>'+(c.show_title!==false||lock?'<header class="head">'+(c.show_title===false?'':'<span class="title" role="heading" aria-level="2">'+esc(c.name||'Vehicle Condition')+'</span>')+'<div class="locks">'+lock+'</div></header>':'')+'<div class="field"><img class="car" alt="Vehicle top view" src="'+esc(painted||image.src)+'"'+lighting+' data-paint="'+esc(paint||'')+'">'+tyreParts+markers+'</div></div>'+ (chips?'<div class="chips">'+chips+'</div>':'')+empty+diag(text)+'</ha-card>';
+      const empty=!Object.values(E).some(Boolean)?'<div class="empty">'+T(this._multiple?'Multiple cars found. Select a vehicle device.':'Select a CarLinko vehicle or manually select sensors.')+'</div>':'';
+      const html=text=>'<style>'+CSS+'</style><ha-card><div class="scene '+(studio?'studio':night?'night':'')+'" style=\'--driveway:'+background+layout+'\'>'+(c.show_title!==false||lock?'<header class="head">'+(c.show_title===false?'':'<span class="title" role="heading" aria-level="2">'+esc(c.name||T('Vehicle Condition'))+'</span>')+'<div class="locks">'+lock+'</div></header>':'')+'<div class="field"><img class="car" alt="'+T('Vehicle top view')+'" src="'+esc(painted||image.src)+'"'+lighting+' data-paint="'+esc(paint||'')+'">'+tyreParts+markers+'</div></div>'+ (chips?'<div class="chips">'+chips+'</div>':'')+empty+diag(text)+'</ha-card>';
       // The reading age changes every second. Update its text alone, without rebuilding the images.
       const frame=html('');
       if(frame===this._frame){
@@ -269,12 +270,13 @@
     fieldValue(key,c,resolved,read){
       if(key==='device')return resolved.device;
       if(key==='show_title')return c.show_title??true;
-      if(key==='name')return c.name??'Vehicle Condition';
+      if(key==='name')return c.name??localize.translator(this._hass)('Vehicle Condition');
       if(key.startsWith('entity_'))return resolved.out[key.slice(7)];
       return read(c,key);
     }
     describeFields(fields,c,resolved){
-      return fields.map(field=>{
+      const T=localize.translator(this._hass);
+      return fields.map(item=>localize.field(T,item)).map(field=>{
         if(!field.name.startsWith('entity_'))return field;
         const key=field.name.slice(7), id=resolved.out[key];
         const manual=Object.hasOwn(c.entities||{},key);
@@ -282,10 +284,11 @@
         const state=this._hass.states?.[id]?.state;
         const unavailable=id&&(!state||state==='unavailable'||state==='unknown');
         const mode=manual?(id?'Manual':'Disabled'):'Auto';
-        return {...field,label:field.label+' · '+mode+(unavailable?' · Unavailable':'')};
+        return {...field,label:field.label+' · '+T(mode)+(unavailable?' · '+T('Unavailable'):'')};
       });
     }
     updateDiscovery(c,resolved){
+      const T=localize.translator(this._hass);
       const overrides=FIELDS.filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
@@ -297,8 +300,8 @@
       };
       const status=this.shadowRoot.querySelector('[data-discovery]');
       const missing=resolved.device&&!Object.values(this._hass.entities||{}).some(e=>e.device_id===resolved.device&&!e.disabled_by);
-      const notice=resolved.multiple?'Multiple vehicles available. Choose a device for discovery.':missing?'Selected device unavailable.':'';
-      const manual=overrides.length?'Review manual mappings: '+overrides.join(', '):'';
+      const notice=resolved.multiple?T('Multiple vehicles available. Choose a device for discovery.'):missing?T('Selected device unavailable.'):'';
+      const manual=overrides.length?T('Review manual mappings: {sensors}',{sensors:overrides.join(', ')}):'';
       const message=[notice,manual].filter(Boolean).join(' ');
       if(status.textContent!==message)status.textContent=message;
       status.hidden=!status.textContent;
@@ -313,8 +316,9 @@
     }
     connectedCallback(){this.render();}
     init(){
+      const T=localize.translator(this._hass);
       const sections=[['appearance','Vehicle Appearance'],['tyres','Tyre Sensors'],['doors','Door Sensors'],['windows','Window Sensors'],['security','Lock, Boot & Climate'],['battery','12 V Battery'],['thresholds','Warning Thresholds'],['display','Display Options'],['diagnostics','Diagnostics']];
-      this.shadowRoot.innerHTML='<style>:host{display:block}[data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px}summary{cursor:pointer;font-weight:600;min-height:24px}details[open] summary{margin-bottom:10px}p{font-size:13px;color:var(--secondary-text-color,#aaa);line-height:1.4}[data-wheel] ha-hs-color-picker{display:block;width:min(100%,255px);aspect-ratio:1;margin:14px auto}[data-brightness]{width:100%;accent-color:var(--primary-color)}.paint-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.paint-actions span{width:26px;height:26px;border:1px solid var(--divider-color,#8886);border-radius:50%}.paint-actions button{margin-left:auto;font:inherit;background:none;border:1px solid var(--divider-color,#8886);color:var(--primary-color);padding:10px;border-radius:10px;cursor:pointer}</style><p>Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.</p><p data-discovery role="status"></p><button type="button" data-restore hidden>Restore Automatic Discovery</button><p data-scope hidden>Clears the listed sensor overrides on this card only.</p><ha-form data-section="vehicle"></ha-form>'+sections.map(([key,label])=>'<details '+(key==='appearance'?'open':'')+'><summary>'+label+'</summary>'+(key==='appearance'?'<ha-form data-section="model"></ha-form>':'')+(key==='thresholds'?'<p>Optional thresholds in bar, °C and volts regardless of display units. Leave blank to disable a limit; use your vehicle specifications.</p>':'')+'<ha-form data-section="'+key+'"></ha-form>'+(key==='appearance'?'<div data-paint-picker hidden><div data-wheel></div><p role="status" data-loading></p><label>Brightness <input data-brightness type="range" min="0" max="255" step="1"></label><div class="paint-actions"><span></span><code></code><button type="button">Clear Custom Colour</button></div></div><ha-form data-section="appearanceOptions"></ha-form>':'')+'</details>').join('');
+      this.shadowRoot.innerHTML='<style>:host{display:block}[data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px}summary{cursor:pointer;font-weight:600;min-height:24px}details[open] summary{margin-bottom:10px}p{font-size:13px;color:var(--secondary-text-color,#aaa);line-height:1.4}[data-wheel] ha-hs-color-picker{display:block;width:min(100%,255px);aspect-ratio:1;margin:14px auto}[data-brightness]{width:100%;accent-color:var(--primary-color)}.paint-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.paint-actions span{width:26px;height:26px;border:1px solid var(--divider-color,#8886);border-radius:50%}.paint-actions button{margin-left:auto;font:inherit;background:none;border:1px solid var(--divider-color,#8886);color:var(--primary-color);padding:10px;border-radius:10px;cursor:pointer}</style><p>'+T('Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.')+'</p><p data-discovery role="status"></p><button type="button" data-restore hidden>'+T('Restore Automatic Discovery')+'</button><p data-scope hidden>'+T('Clears the listed sensor overrides on this card only.')+'</p><ha-form data-section="vehicle"></ha-form>'+sections.map(([key,label])=>'<details '+(key==='appearance'?'open':'')+'><summary>'+T(label)+'</summary>'+(key==='appearance'?'<ha-form data-section="model"></ha-form>':'')+(key==='thresholds'?'<p>'+T('Optional thresholds in bar, °C and volts regardless of display units. Leave blank to disable a limit; use your vehicle specifications.')+'</p>':'')+'<ha-form data-section="'+key+'"></ha-form>'+(key==='appearance'?'<div data-paint-picker hidden><div data-wheel></div><p role="status" data-loading></p><label>'+T('Brightness')+' <input data-brightness type="range" min="0" max="255" step="1"></label><div class="paint-actions"><span></span><code></code><button type="button">'+T('Clear Custom Colour')+'</button></div></div><ha-form data-section="appearanceOptions"></ha-form>':'')+'</details>').join('');
       this._picker=this.shadowRoot.querySelector('[data-paint-picker]');this._brightness=this._picker.querySelector('[data-brightness]');
       this._picker.querySelector('button').addEventListener('click',()=>this.emitConfig(clearPaint(this._config)));
       this._brightness.addEventListener('input',()=>{if(!this._hsv)return;this._hsv[2]=Number(this._brightness.value);if(this._wheel)this._wheel.colorBrightness=this._hsv[2];this.paintPreview(this._hsv);});
@@ -338,11 +342,12 @@
       if(hex!==this._config.custom_colour)this.emitConfig({...this._config,custom_colour:hex});
     }
     async loadWheel(){
+      const T=localize.translator(this._hass);
       if(this._loadingWheel||this._wheel)return;
       this._loadingWheel=true;
       const name='ha-hs-color-picker',msg=this._picker.querySelector('[data-loading]');
-      msg.textContent='Loading Home Assistant colour wheel…';
-      const timer=setTimeout(()=>{msg.textContent='Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.';},6000);
+      msg.textContent=T('Loading Home Assistant colour wheel…');
+      const timer=setTimeout(()=>{msg.textContent=T('Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.');},6000);
       try{
         if(!customElements.get(name)){
           const helpers=await window.loadCardHelpers?.();
@@ -368,7 +373,7 @@
         msg.textContent='';
         this.syncWheel();
       }catch{
-        msg.textContent='Unable to load the Home Assistant colour wheel. You can still select a preset.';
+        msg.textContent=T('Unable to load the Home Assistant colour wheel. You can still select a preset.');
       }finally{clearTimeout(timer);this._loadingWheel=false;}
     }
     syncWheel(){

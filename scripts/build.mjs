@@ -5,7 +5,7 @@ const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
 const names = ['car', 'condition', 'trips'];
 const cards = await Promise.all(names.map(name => read('src/chery-' + name + '-card.js')));
-const shared = await Promise.all(['src/vehicle-packs.js', 'src/vehicle-discovery.js'].map(read));
+const shared = await Promise.all(['src/translations.js', 'src/vehicle-packs.js', 'src/vehicle-discovery.js'].map(read));
 
 // Dashboard files are cached for weeks, so a changed image needs a new name.
 const files = new Map(), artwork = {};

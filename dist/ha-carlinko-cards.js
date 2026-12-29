@@ -48,6 +48,385 @@ const artworkFiles = {
   "jaecoo-j5-ev/town-night": "jaecoo-j5-ev-town-night.8a27805d.webp"
 };
 const artwork = name => new URL(artworkFiles[name], import.meta.url).href;
+// Cards write their text in English and look it up here, so missing entries stay in English.
+// To add a language, copy the es table under its language code. See CONTRIBUTING.md.
+const translations = {
+  es: {
+    // Vehicle Card
+    'Vehicle Overview': 'Resumen del vehículo',
+    'Multiple cars found. Select a vehicle device.': 'Se encontraron varios vehículos. Selecciona un dispositivo.',
+    'No car found. Select a device or manually configure entities.battery.': 'No se encontró ningún vehículo. Selecciona un dispositivo o configura entities.battery manualmente.',
+    'Vehicle Estimate': 'Estimación del vehículo',
+    'External Range': 'Autonomía externa',
+    'Consumption Estimate': 'Estimación por consumo',
+    'Fixed Range': 'Autonomía fija',
+    'Vehicle Estimate (Fallback)': 'Estimación del vehículo (alternativa)',
+    'Vehicle {range}': 'Vehículo {range}',
+    'Charging': 'Cargando',
+    'AC': 'CA',
+    'DC': 'CC',
+    'On the Road': 'En camino',
+    'Charge Complete · Plugged In': 'Carga completa · Enchufado',
+    'Plugged In · Not Charging': 'Enchufado · Sin cargar',
+    'Plugged In · Charging Status Unknown': 'Enchufado · Estado de carga desconocido',
+    'Charging Status Unknown': 'Estado de carga desconocido',
+    'Ready · Stationary': 'Listo · Detenido',
+    'Battery Unavailable': 'Batería no disponible',
+    'Parked': 'Estacionado',
+    'Home': 'En casa',
+    'Away': 'Fuera de casa',
+    'Location Unknown': 'Ubicación desconocida',
+    'Wall Power': 'Potencia de pared',
+    'Vehicle Power': 'Potencia del vehículo',
+    'Estimated Battery Power': 'Potencia estimada',
+    '{current} A at {voltage} V': '{current} A a {voltage} V',
+    'Range Added': 'Autonomía ganada',
+    '{unit}/h (Est.)': '{unit}/h (est.)',
+    'Energy Charged': 'Energía cargada',
+    'Ready at': 'Listo a las',
+    'Estimated': 'Estimado',
+    'Consumption': 'Consumo',
+    'Primary': 'Principal',
+    '{percent}% Battery': '{percent}% de batería',
+    '{energy} kWh Remaining': 'Quedan {energy} kWh',
+    'Switch': 'Interruptor',
+    'Data May Be Stale': 'Datos posiblemente desactualizados',
+    'Last Reading {count} s Ago': 'Última lectura hace {count} s',
+    'Last Reading {count} min Ago': 'Última lectura hace {count} min',
+    'Last Reading Unknown': 'Última lectura desconocida',
+
+    // Vehicle Condition Card
+    'Vehicle Condition': 'Estado del vehículo',
+    'Vehicle top view': 'Vista superior del vehículo',
+    'Select a CarLinko vehicle or manually select sensors.': 'Selecciona un vehículo CarLinko o elige los sensores manualmente.',
+    'Door Open': 'Puerta abierta',
+    '1 Door Open': '1 puerta abierta',
+    '{count} Doors Open': '{count} puertas abiertas',
+    'Doors Closed': 'Puertas cerradas',
+    'Doors Unknown': 'Puertas: desconocido',
+    'Window Open': 'Ventana abierta',
+    '1 Window Open': '1 ventana abierta',
+    '{count} Windows Open': '{count} ventanas abiertas',
+    'Windows Closed': 'Ventanas cerradas',
+    'Windows Unknown': 'Ventanas: desconocido',
+    'Door / Window': 'Puerta / ventana',
+    'Boot Open': 'Valija abierta',
+    'Boot Closed': 'Valija cerrada',
+    'Boot Unknown': 'Valija: desconocido',
+    'Unlocked': 'Desbloqueado',
+    'Locked': 'Bloqueado',
+    'Lock Unknown': 'Cerradura: desconocido',
+    'Climate On': 'A/C encendido',
+    'Climate Off': 'A/C apagado',
+    'Climate Unknown': 'A/C: desconocido',
+    '12 V Unknown': '12 V: desconocido',
+    'Front Left': 'Del. izq.',
+    'Front Right': 'Del. der.',
+    'Rear Left': 'Tras. izq.',
+    'Rear Right': 'Tras. der.',
+    'Front Left Door Open': 'Puerta delantera izquierda abierta',
+    'Front Right Door Open': 'Puerta delantera derecha abierta',
+    'Rear Left Door Open': 'Puerta trasera izquierda abierta',
+    'Rear Right Door Open': 'Puerta trasera derecha abierta',
+    'Front Left Window Open': 'Ventana delantera izquierda abierta',
+    'Front Right Window Open': 'Ventana delantera derecha abierta',
+    'Rear Left Window Open': 'Ventana trasera izquierda abierta',
+    'Rear Right Window Open': 'Ventana trasera derecha abierta',
+    'Normal': 'Normal',
+    'Insufficient': 'Insuficiente',
+    'Incompatible': 'Incompatible',
+    'Under-inflated': 'Baja presión',
+    'Unknown': 'Desconocido',
+
+    // Trips Card
+    'Vehicle Trips': 'Viajes del vehículo',
+    'Recorded History · Estimated': 'Historial registrado · Estimado',
+    'Refresh history': 'Actualizar historial',
+    'Select {sensors} in the card editor.': 'Selecciona {sensors} en el editor de la tarjeta.',
+    'odometer': 'odómetro',
+    'speed': 'velocidad',
+    'soc': 'nivel de batería',
+    'ignition': 'contacto',
+    'charging': 'estado de carga',
+    'One or more required sensors have no Recorder history.': 'Uno o más sensores necesarios no tienen historial en Recorder.',
+    'Unable to read Recorder history. Check entity recording and access permissions.': 'No se pudo leer el historial de Recorder. Revisa el registro de las entidades y los permisos de acceso.',
+    'Loading Recorder history…': 'Cargando el historial de Recorder…',
+    'No completed trips available.': 'No hay viajes completados.',
+    'Current / Last Trip': 'Viaje actual / último',
+    'Current Trip': 'Viaje actual',
+    'Last Trip': 'Último viaje',
+    'Recent Trips': 'Viajes recientes',
+    'In Progress': 'En curso',
+    'Completed': 'Completado',
+    'Distance': 'Distancia',
+    'Duration': 'Duración',
+    'Average Speed': 'Velocidad media',
+    'Date': 'Fecha',
+    'Reduced timing or speed confidence': 'Tiempo o velocidad menos confiables',
+    'Insufficient reliable data': 'No hay suficientes datos confiables',
+
+    // Shared by the editors
+    'Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.': 'Elige un vehículo para detectar los sensores de CarLinko compatibles, o selecciona las entidades manualmente.',
+    'Restore Automatic Discovery': 'Restaurar la detección automática',
+    'Clears the listed sensor overrides on this card only.': 'Borra solo en esta tarjeta los sensores manuales indicados.',
+    'Multiple vehicles available. Choose a device for discovery.': 'Hay varios vehículos disponibles. Elige un dispositivo para la detección.',
+    'Selected device unavailable.': 'El dispositivo seleccionado no está disponible.',
+    'Review manual mappings: {sensors}': 'Revisa las asignaciones manuales: {sensors}',
+    'Auto': 'Automático',
+    'Manual': 'Manual',
+    'Disabled': 'Desactivado',
+    'Unavailable': 'No disponible',
+    'Show Card Title': 'Mostrar el título de la tarjeta',
+    'Card Title': 'Título de la tarjeta',
+    'Vehicle Device (Optional)': 'Dispositivo del vehículo (opcional)',
+    'Vehicle Appearance': 'Apariencia del vehículo',
+    'Vehicle Model': 'Modelo del vehículo',
+    'Vehicle Colour': 'Color del vehículo',
+    'Display Units': 'Unidades',
+    'Display Options': 'Opciones de visualización',
+    'Diagnostics': 'Diagnóstico',
+    'Last Reading Timestamp': 'Fecha de la última lectura',
+    'Stale Warning Threshold (Minutes)': 'Límite para avisar datos desactualizados (minutos)',
+    'Usable Battery Capacity (kWh)': 'Capacidad útil de la batería (kWh)',
+    'Charging Status Sensor': 'Sensor de estado de carga',
+    'Battery SOC': 'Nivel de batería',
+    'Ignition / HV Ready': 'Contacto / alta tensión lista',
+    'Automatic': 'Automático',
+
+    // Colours
+    'Cream / Beige (Original)': 'Crema / beige (original)',
+    'Cream / Beige': 'Crema / beige',
+    'White (Original)': 'Blanco (original)',
+    'Purple (Lavender)': 'Violeta (lavanda)',
+    'Silver': 'Plateado',
+    'White': 'Blanco',
+    'Grey': 'Gris',
+    'Black': 'Negro',
+    'Blue': 'Azul',
+    'Green': 'Verde',
+    'Original Artwork': 'Imagen original',
+    'Custom': 'Personalizado',
+    'Brightness': 'Brillo',
+    'Clear Custom Colour': 'Quitar el color personalizado',
+    'Loading Home Assistant colour wheel…': 'Cargando la rueda de colores de Home Assistant…',
+    'Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.': 'La rueda de colores no está disponible. Prueba a abrir una luz RGB en Home Assistant o selecciona un color predefinido.',
+    'Unable to load the Home Assistant colour wheel. You can still select a preset.': 'No se pudo cargar la rueda de colores de Home Assistant. Puedes seleccionar un color predefinido.',
+
+    // Vehicle Card editor
+    'Range Estimation': 'Cálculo de la autonomía',
+    'Consumption Display': 'Visualización del consumo',
+    'Choose which consumption readings appear, independently of the calculation source.': 'Elige qué lecturas de consumo se muestran, sin importar cuál se usa para el cálculo.',
+    'Charging Settings': 'Configuración de carga',
+    'Paint colours apply to built-in artwork only. Chery Q preset shades are approximate. Custom images and non-consumption tiles can be configured in YAML.': 'Los colores se aplican solo a las imágenes incluidas. Los tonos del Chery Q son aproximados. Las imágenes propias y los demás recuadros se configuran en YAML.',
+    'Sensor Overrides': 'Sensores manuales',
+    '({count} configured)': '({count} configurados)',
+    'Clear a manual selection to resume discovery.': 'Borra una selección manual para volver a la detección automática.',
+    'Vehicle-reported range': 'Autonomía informada por el vehículo',
+    'Remaining battery energy': 'Energía restante de la batería',
+    'Home/away location': 'Ubicación en casa / fuera',
+    'BLE home/away': 'En casa / fuera por BLE',
+    'Active Charging': 'Carga activa',
+    'Charging connector type': 'Tipo de conector de carga',
+    'Plugged-in status': 'Estado de conexión del cable',
+    'Vehicle charging power': 'Potencia de carga del vehículo',
+    'Charging time remaining': 'Tiempo restante de carga',
+    'Vehicle Speed': 'Velocidad del vehículo',
+    'Moving': 'En movimiento',
+    'HV State': 'Estado de alta tensión',
+    'Lock Status': 'Estado de la cerradura',
+    'Boot Status': 'Estado de la valija',
+    'Climate': 'A/C',
+    'Doors': 'Puertas',
+    'Windows': 'Ventanas',
+    'Range calculation method': 'Método de cálculo de la autonomía',
+    'Vehicle reported': 'Informada por el vehículo',
+    'External range sensor': 'Sensor de autonomía externo',
+    'Consumption based': 'Según el consumo',
+    'Fixed full range': 'Autonomía total fija',
+    'Full battery range (km)': 'Autonomía con batería llena (km)',
+    'Consumption used for range and charging gain': 'Consumo usado para la autonomía y la carga',
+    'Fallback consumption (kWh/100 km)': 'Consumo alternativo (kWh/100 km)',
+    'Charging power source': 'Fuente de la potencia de carga',
+    'Automatic (home meter first)': 'Automática (primero el medidor de casa)',
+    'Vehicle only': 'Solo el vehículo',
+    'External only': 'Solo externa',
+    'Estimated only': 'Solo estimada',
+    'Allow power-based charging fallback': 'Permitir detectar la carga por la potencia',
+    'External charger power': 'Potencia del cargador externo',
+    'Use AC wallbox power to detect idle charging': 'Usar la potencia del cargador de CA para detectar que no está cargando',
+    'External meter location': 'Ubicación del medidor externo',
+    'Home only': 'Solo en casa',
+    'Any location': 'Cualquier ubicación',
+    'Power threshold (kW)': 'Umbral de potencia (kW)',
+    'Wall-to-battery efficiency (0–1)': 'Eficiencia de la pared a la batería (0–1)',
+    'Charger voltage': 'Voltaje del cargador',
+    'Charger current': 'Corriente del cargador',
+    'Estimate current from voltage (single phase)': 'Estimar la corriente según el voltaje (monofásico)',
+    'Default charge target (%)': 'Objetivo de carga predeterminado (%)',
+    'Charge target sensor': 'Sensor del objetivo de carga',
+    'Session energy': 'Energía de la sesión',
+    'Range Added label': 'Etiqueta de autonomía ganada',
+    'Ready at label': 'Etiqueta de hora de finalización',
+    'Energy Charged label': 'Etiqueta de energía cargada',
+    'Kilometres': 'Kilómetros',
+    'Miles': 'Millas',
+    'Show OEM range': 'Mostrar la autonomía del vehículo',
+    'Show image': 'Mostrar la imagen',
+    'Scene for Unknown Location': 'Escena para ubicación desconocida',
+    'Plain Header': 'Encabezado sin imagen',
+    'Show remaining energy': 'Mostrar la energía restante',
+    'Show warnings': 'Mostrar los avisos',
+    'Location binary sensor on means home': 'El sensor binario de ubicación encendido significa en casa',
+    'Show last reading': 'Mostrar la última lectura',
+    'Show consumption section': 'Mostrar la sección de consumo',
+    'Section heading (blank hides it)': 'Título de la sección (vacío para ocultarlo)',
+    'Automatic primary consumption label': 'Etiqueta del consumo principal automático',
+    'Restore automatic consumption display': 'Restaurar la visualización automática del consumo',
+    'Customise consumption tiles': 'Personalizar los recuadros de consumo',
+    'Move up': 'Subir',
+    'Move down': 'Bajar',
+    'Remove': 'Quitar',
+    'Consumption sensor': 'Sensor de consumo',
+    'Tile label': 'Etiqueta del recuadro',
+    'Decimal places': 'Decimales',
+    'Add consumption tile': 'Agregar un recuadro de consumo',
+
+    // Vehicle Condition Card editor
+    'Tyre Sensors': 'Sensores de neumáticos',
+    'Door Sensors': 'Sensores de puertas',
+    'Window Sensors': 'Sensores de ventanas',
+    'Lock, Boot & Climate': 'Cerradura, valija y A/C',
+    '12 V Battery': 'Batería de 12 V',
+    'Warning Thresholds': 'Límites de aviso',
+    'Optional thresholds in bar, °C and volts regardless of display units. Leave blank to disable a limit; use your vehicle specifications.': 'Límites opcionales en bar, °C y voltios, sin importar las unidades mostradas. Deja un campo vacío para desactivar ese límite y usa las especificaciones de tu vehículo.',
+    'Background': 'Fondo',
+    'Automatic Driveway': 'Entrada automática',
+    'Daytime Driveway': 'Entrada de día',
+    'Nighttime Driveway': 'Entrada de noche',
+    'Studio': 'Estudio',
+    'Always': 'Siempre',
+    'Warnings Only': 'Solo avisos',
+    'Hidden': 'Oculto',
+    'Pressure units': 'Unidad de presión',
+    'Temperature units': 'Unidad de temperatura',
+    'Front Left Tyre Pressure': 'Presión del neumático delantero izquierdo',
+    'Front Right Tyre Pressure': 'Presión del neumático delantero derecho',
+    'Rear Left Tyre Pressure': 'Presión del neumático trasero izquierdo',
+    'Rear Right Tyre Pressure': 'Presión del neumático trasero derecho',
+    'Front Left Tyre Temperature': 'Temperatura del neumático delantero izquierdo',
+    'Front Right Tyre Temperature': 'Temperatura del neumático delantero derecho',
+    'Rear Left Tyre Temperature': 'Temperatura del neumático trasero izquierdo',
+    'Rear Right Tyre Temperature': 'Temperatura del neumático trasero derecho',
+    'Front Left Tyre Status': 'Estado del neumático delantero izquierdo',
+    'Front Right Tyre Status': 'Estado del neumático delantero derecho',
+    'Rear Left Tyre Status': 'Estado del neumático trasero izquierdo',
+    'Rear Right Tyre Status': 'Estado del neumático trasero derecho',
+    'All doors (optional)': 'Todas las puertas (opcional)',
+    'Front Left Door': 'Puerta delantera izquierda',
+    'Front Right Door': 'Puerta delantera derecha',
+    'Rear Left Door': 'Puerta trasera izquierda',
+    'Rear Right Door': 'Puerta trasera derecha',
+    'All windows (optional)': 'Todas las ventanas (opcional)',
+    'Front Left Window': 'Ventana delantera izquierda',
+    'Front Right Window': 'Ventana delantera derecha',
+    'Rear Left Window': 'Ventana trasera izquierda',
+    'Rear Right Window': 'Ventana trasera derecha',
+    'Lock status': 'Estado de la cerradura',
+    'Boot status': 'Estado de la valija',
+    'Climate status': 'Estado del A/C',
+    'Home / away': 'En casa / fuera',
+    '12 V battery voltage': 'Voltaje de la batería de 12 V',
+    'Low pressure warning (bar)': 'Aviso de presión baja (bar)',
+    'Low pressure critical (bar)': 'Presión baja crítica (bar)',
+    'High pressure warning (bar)': 'Aviso de presión alta (bar)',
+    'High pressure critical (bar)': 'Presión alta crítica (bar)',
+    'High tyre temperature warning (°C)': 'Aviso de temperatura alta del neumático (°C)',
+    'High tyre temperature critical (°C)': 'Temperatura alta crítica del neumático (°C)',
+    'Low battery voltage warning (V)': 'Aviso de voltaje bajo de la batería (V)',
+    'Low battery voltage critical (V)': 'Voltaje bajo crítico de la batería (V)',
+    'High battery voltage warning (V)': 'Aviso de voltaje alto de la batería (V)',
+    'High battery voltage critical (V)': 'Voltaje alto crítico de la batería (V)',
+    'Pressure': 'Presión',
+    'Temperature': 'Temperatura',
+    'Lock': 'Cerradura',
+    'Boot': 'Valija',
+    'Voltage': 'Voltaje',
+    'Show Home / Away': 'Mostrar en casa / fuera',
+
+    // Trips Card editor
+    'Vehicle Sensors': 'Sensores del vehículo',
+    'Reconstruction Settings': 'Configuración de la reconstrucción',
+    'Label Overrides': 'Etiquetas personalizadas',
+    'All five sensors are required. Battery capacity adds consumption. Select active charging status separately from cable connection.': 'Los cinco sensores son necesarios. La capacidad de la batería agrega el consumo. Selecciona el estado de carga activa, no la conexión del cable.',
+    'Recorder retention limits available data. Adjust active/inactive value lists if your integration uses different states.': 'Los datos disponibles dependen de cuánto historial guarda Recorder. Ajusta las listas de valores si tu integración usa otros estados.',
+    'Metric': 'Métrico',
+    'Imperial': 'Imperial',
+    'Odometer': 'Odómetro',
+    'Vehicle speed': 'Velocidad del vehículo',
+    'History days (1–30)': 'Días de historial (1–30)',
+    'Minimum completed trip distance (km)': 'Distancia mínima de un viaje completado (km)',
+    'History refresh (minutes)': 'Actualización del historial (minutos)',
+    'Maximum speed interval for moving-time estimate (minutes)': 'Intervalo máximo entre velocidades para estimar el tiempo en movimiento (minutos)',
+    'Late odometer update allowance (minutes; 0 disables)': 'Margen para un odómetro atrasado (minutos; 0 lo desactiva)',
+    'Odometer fallback unit (if missing)': 'Unidad alternativa del odómetro (si falta)',
+    'Speed fallback unit (if missing)': 'Unidad alternativa de velocidad (si falta)',
+    'miles': 'millas',
+    'Ignition active values (comma separated)': 'Valores de contacto encendido (separados por comas)',
+    'Ignition inactive values': 'Valores de contacto apagado',
+    'Actively charging values': 'Valores de carga activa',
+    'Charging inactive values': 'Valores de carga inactiva',
+    'Show Current / Last Trip': 'Mostrar el viaje actual / último',
+    'Show Recent Trips': 'Mostrar los viajes recientes',
+    'Number of recent trips': 'Cantidad de viajes recientes',
+    'Current / Last Trip heading': 'Título del viaje actual / último',
+    'Recent Trips heading': 'Título de los viajes recientes',
+    'Distance label': 'Etiqueta de distancia',
+    'Consumption label': 'Etiqueta de consumo',
+    'Duration label': 'Etiqueta de duración',
+    'Average Speed label': 'Etiqueta de velocidad media',
+    'Date column label': 'Etiqueta de la columna de fecha'
+  }
+};
+
+const localize = (() => {
+  // The user's language, reduced to one with a table: es-419 uses es.
+  const userLanguage = hass => String(hass?.locale?.language || hass?.language || 'en');
+  const language = hass => userLanguage(hass).toLowerCase().split(/[-_]/)[0];
+  const table = hass => Object.hasOwn(translations, language(hass)) ? translations[language(hass)] : null;
+
+  // Returns text => translation, with {name} placeholders filled from values.
+  const translator = hass => {
+    const entries = table(hass);
+    return (text, values = {}) => (entries && Object.hasOwn(entries, text) ? entries[text] : text)
+      .replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(values, name) ? String(values[name]) : match);
+  };
+
+  // Translates a ha-form field's label and options.
+  const field = (T, item) => {
+    const next = { ...item, label: T(item.label) }, select = item.selector?.select;
+    if (select) next.selector = { select: { ...select, options: select.options.map(option => ({ ...option, label: T(option.label) })) } };
+    return next;
+  };
+
+  // Dates keep the day-first English format unless the card has the user's language.
+  const dateLocale = hass => table(hass) ? userLanguage(hass) : 'en-GB';
+
+  // Applies the user's decimal separator to text such as '12.5'.
+  const number = (hass, text) => {
+    const format = hass?.locale?.number_format;
+    let comma = format === 'decimal_comma' || format === 'space_comma';
+    if (format === 'language' || format === 'system') {
+      try { comma = new Intl.NumberFormat(format === 'system' ? undefined : userLanguage(hass)).format(1.5).includes(','); } catch { /* Keep the point. */ }
+    }
+    return comma ? String(text).replace('.', ',') : String(text);
+  };
+
+  // Changes when a card must be drawn again for a new language or number format.
+  const signature = hass => userLanguage(hass) + '|' + (hass?.locale?.number_format || '');
+
+  return { translator, field, dateLocale, number, signature };
+})();
+
 // Artwork comes from assets/. The build maps each name to a file beside the bundle.
 // Original Chery Q artwork and shared Condition Card backgrounds. See docs/attribution.md.
 const cheryScenes = ['car-day', 'car-night', 'plug-day', 'plug-night', 'fast-day', 'fast-night', 'road-day', 'road-night', 'town-day', 'town-night'];
@@ -499,7 +878,7 @@ const vehicleDiscovery = (() => {
     set hass(h){
       this._hass=h;
       if(!this._all || this._ents!==h.entities){this._ents=h.entities;this.find();}
-      const sig=JSON.stringify([this._e,this._doors,this._windows,this._all.map(id=>{let s=h.states[id];return s?[s.state,s.attributes?.unit_of_measurement,s.attributes?.friendly_name,s.attributes?.hvac_action]:null;}),h.themes?.darkMode,Math.floor(Date.now()/60000)]);
+      const sig=JSON.stringify([localize.signature(h),this._e,this._doors,this._windows,this._all.map(id=>{let s=h.states[id];return s?[s.state,s.attributes?.unit_of_measurement,s.attributes?.friendly_name,s.attributes?.hvac_action]:null;}),h.themes?.darkMode,Math.floor(Date.now()/60000)]);
       if(sig===this._sig)return;
       this._sig=sig;this.draw();
     }
@@ -559,11 +938,11 @@ const vehicleDiscovery = (() => {
       if(Array.isArray(this._c.consumption_tiles))return this._consumptionTiles;
       const legacy=this._tiles.filter(t=>this.isConsumptionTile(t));
       const id=this._e.consumption;
-      return id&&!legacy.some(t=>t.entity===id)?[{entity:id,name:this._c.consumption_label||'Primary',decimals:1},...legacy]:legacy;
+      return id&&!legacy.some(t=>t.entity===id)?[{entity:id,name:this._c.consumption_label||localize.translator(this._hass)('Primary'),decimals:1},...legacy]:legacy;
     }
     tileHtml(x,consumption=false){
       const st=this.state(x.entity),v=num(st?.state),dec=Number.isInteger(x.decimals)?Math.max(0,Math.min(6,x.decimals)):consumption?1:null;
-      const val=BAD.has(norm(st?.state))?'–':v!==null&&dec!==null?v.toFixed(dec):st.state;
+      const val=BAD.has(norm(st?.state))?'–':v!==null&&dec!==null?localize.number(this._hass,v.toFixed(dec)):v!==null?localize.number(this._hass,st.state):st.state;
       const rawUnit=x.unit??st?.attributes?.unit_of_measurement??'';
       const unit=String(rawUnit).replace(/kwh\s*\/\s*100\s*(km|mi)/i,'kWh/100 $1');
       const label=x.name||st?.attributes?.friendly_name||x.entity;
@@ -572,9 +951,9 @@ const vehicleDiscovery = (() => {
     isOpen(id){return ['on','open','opening','unlocked'].includes(norm(this.s(id)));}
     clock(h){const l=this._hass.locale||{},tz=l.time_zone==='server'?this._hass.config?.time_zone:undefined;return new Date(Date.now()+h*36e5).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:tz});}
     draw(){
-      const E=this._e,C=this._c;
-      const cardHeading=C.show_title===true?`<div class="title" role="heading" aria-level="2">${esc(C.name||'Vehicle Overview')}</div>`:'';
-      if(!E.battery){this._h=null;this.shadowRoot.innerHTML='<style>'+CSS+'</style><ha-card>'+cardHeading+'<div style="padding:16px">'+(this._multiple?'Multiple cars found. Select a vehicle device.':'No car found. Select a device or manually configure entities.battery.')+'</div></ha-card>';return;}
+      const E=this._e,C=this._c,T=localize.translator(this._hass),N=v=>localize.number(this._hass,v);
+      const cardHeading=C.show_title===true?`<div class="title" role="heading" aria-level="2">${esc(C.name||T('Vehicle Overview'))}</div>`:'';
+      if(!E.battery){this._h=null;this.shadowRoot.innerHTML='<style>'+CSS+'</style><ha-card>'+cardHeading+'<div style="padding:16px">'+T(this._multiple?'Multiple cars found. Select a vehicle device.':'No car found. Select a device or manually configure entities.battery.')+'</div></ha-card>';return;}
       const rawPct=this.n('battery'),pct=rawPct!==null&&rawPct>=0&&rawPct<=100?rawPct:null;
       const location=this.location(),connector=this.connector();
       const vehiclePower=this.read('charge_power','power'),wallPower=this.read('charger_power','power');
@@ -624,8 +1003,8 @@ const vehicleDiscovery = (() => {
       const into=kw!==null?(powerKind==='Wall power'?kw*eff:kw):null;
       const gain=into!==null&&cons!==null?into*100/cons:into!==null&&pos(energy)&&km!==null?into*km/energy:null;
       const volts=this.n('volts'),amps=powerKind==='Wall power'?(this.n('amps')??(volts>90&&C.derive_amps===true?kw*1000/volts:null)):null;
-      const head=isCharging?'Charging'+(connector?' · '+connector.toUpperCase():''):driving?'On the Road':complete?'Charge Complete · Plugged In':connected?(charging===false?'Plugged In · Not Charging':'Plugged In · Charging Status Unknown'):charging===null?'Charging Status Unknown':ready?'Ready · Stationary':pct===null?'Battery Unavailable':'Parked';
-      const locLabel=location==='home'?'Home':location==='away'?'Away':'Location Unknown';
+      const head=isCharging?T('Charging')+(connector?' · '+T(connector.toUpperCase()):''):T(driving?'On the Road':complete?'Charge Complete · Plugged In':connected?(charging===false?'Plugged In · Not Charging':'Plugged In · Charging Status Unknown'):charging===null?'Charging Status Unknown':ready?'Ready · Stationary':pct===null?'Battery Unavailable':'Parked');
+      const locLabel=T(location==='home'?'Home':location==='away'?'Away':'Location Unknown');
       // Optional artwork choice only. The reported location and charger scope stay unknown.
       const place=location==='unknown'&&['home','away'].includes(C.unknown_location_scene)?C.unknown_location_scene:location;
       const scenario=connected?(connector==='dc'?'fast':connector==='ac'&&place==='home'?'plug':connector==='ac'&&place==='away'?'public-ac':null):driving?'road':charging===false?(place==='home'?'car':place==='away'?'town':null):null;
@@ -636,41 +1015,41 @@ const vehicleDiscovery = (() => {
       const builtIn=vehiclePacks.sideImage(pack,scenario,{driving,location:place,lighting:night?'night':'day'});
       const img=C.show_image===false?null:safeLocal||(C.image_pack!=='none'?builtIn?.src:null);
       const dot=isCharging?'#22b455':driving?'#3d94f2':complete?'#22b455':connected?(charging===false?'#ffab40':'#aab6c4'):charging===null?'#aab6c4':ready?'#2dd4bf':pct===null?'#ebae57':'#aab6c4';
-      const screen=kw===null||C.show_charging===false?'':`<div class="mt ${connector==='dc'?'far':''}" data-e="${esc(powerId)}" tabindex="0" role="button"><b>${kw>=10?Math.round(kw):kw.toFixed(1)}<small> kW</small></b><span>${esc({'Wall power':'Wall Power','Vehicle power':'Vehicle Power','Estimated battery power':'Estimated Battery Power'}[powerKind]||powerKind)}</span>${amps!==null?`<span>${Math.round(amps)} A${volts>90?' at '+Math.round(volts)+' V':''}</span>`:''}</div>`;
+      const screen=kw===null||C.show_charging===false?'':`<div class="mt ${connector==='dc'?'far':''}" data-e="${esc(powerId)}" tabindex="0" role="button"><b>${kw>=10?Math.round(kw):N(kw.toFixed(1))}<small> kW</small></b><span>${esc(T({'Wall power':'Wall Power','Vehicle power':'Vehicle Power','Estimated battery power':'Estimated Battery Power'}[powerKind]||powerKind))}</span>${amps!==null?`<span>${volts>90?T('{current} A at {voltage} V',{current:Math.round(amps),voltage:Math.round(volts)}):Math.round(amps)+' A'}</span>`:''}</div>`;
       const charged=this.read('charged','energy');
       const label=(key,def)=>typeof C.labels?.[key]==='string'&&C.labels[key].trim()?C.labels[key]:def;
       const cells=isCharging?[
-        gain!==null&&gain>0?{value:'+'+d(gain),label:label('charging_gain','Range Added'),unit:distUnit+'/h (Est.)',entity:rangeId}:null,
-        charged!==null&&charged>=0&&meterAllowed?{value:'+'+charged.toFixed(1),label:label('charged','Energy Charged'),unit:'kWh',entity:E.charged}:null,
-        t?{value:this.clock(t),label:label('charge_complete','Ready at'),unit:'Estimated',entity:E.charge_remaining}:null
+        gain!==null&&gain>0?{value:'+'+d(gain),label:label('charging_gain',T('Range Added')),unit:T('{unit}/h (Est.)',{unit:distUnit}),entity:rangeId}:null,
+        charged!==null&&charged>=0&&meterAllowed?{value:'+'+N(charged.toFixed(1)),label:label('charged',T('Energy Charged')),unit:'kWh',entity:E.charged}:null,
+        t?{value:this.clock(t),label:label('charge_complete',T('Ready at')),unit:T('Estimated'),entity:E.charge_remaining}:null
       ].filter(Boolean):[];
       const chip=(id,label,icon)=>`<span class="chip" data-e="${esc(id)}" tabindex="0" role="button"><ha-icon icon="${icon}"></ha-icon>${label}</span>`;
       const chips=[],door=this._doors.find(x=>this.isOpen(x)),win=this._windows.find(x=>this.isOpen(x));
-      if(door)chips.push(chip(door,'Door Open','mdi:car-door'));
-      if(win)chips.push(chip(win,'Window Open','mdi:car-door'));
-      if(this.isOpen(E.boot))chips.push(chip(E.boot,'Boot Open','mdi:car-back'));
-      if(this.isOpen(E.lock))chips.push(chip(E.lock,'Unlocked','mdi:lock-open-variant'));
-      if(this.ok('air_con')&&!['off','idle','on_hold'].includes(norm(this.value('air_con')))&&norm(this.state(E.air_con)?.attributes?.hvac_action)!=='idle')chips.push(chip(E.air_con,'Climate On','mdi:fan'));
+      if(door)chips.push(chip(door,T('Door Open'),'mdi:car-door'));
+      if(win)chips.push(chip(win,T('Window Open'),'mdi:car-door'));
+      if(this.isOpen(E.boot))chips.push(chip(E.boot,T('Boot Open'),'mdi:car-back'));
+      if(this.isOpen(E.lock))chips.push(chip(E.lock,T('Unlocked'),'mdi:lock-open-variant'));
+      if(this.ok('air_con')&&!['off','idle','on_hold'].includes(norm(this.value('air_con')))&&norm(this.state(E.air_con)?.attributes?.hvac_action)!=='idle')chips.push(chip(E.air_con,T('Climate On'),'mdi:fan'));
       const consumptionSpecs=this.consumptionSpecs();
       const consumptionIds=new Set(consumptionSpecs.map(x=>x.entity));
       const tileHtml=this._tiles.filter(x=>!this.isConsumptionTile(x)&&!consumptionIds.has(x.entity)).map(x=>this.tileHtml(x));
       const consumptionHtml=C.show_consumption!==false?consumptionSpecs.map(x=>this.tileHtml(x,true)):[];
-      const heading=C.consumption_heading===undefined?'Consumption':C.consumption_heading;
+      const heading=C.consumption_heading===undefined?T('Consumption'):C.consumption_heading;
       const date=Date.parse(this.value('last_reading')),age=Number.isFinite(date)?Math.max(0,(Date.now()-date)/1000):null;
       const stale=pos(num(C.stale_after_minutes))&&age!==null&&age>num(C.stale_after_minutes)*60;
       const diag=C.show_diagnostics===true||stale;
-      const status=diag?`<div class="soft diag">${stale?'Data May Be Stale · ':''}${age!==null?'Last Reading '+(age<60?Math.floor(age)+' s':Math.floor(age/60)+' min')+' Ago': 'Last Reading Unknown'}</div>`:'';
+      const status=diag?`<div class="soft diag">${stale?T('Data May Be Stale')+' · ':''}${age===null?T('Last Reading Unknown'):age<60?T('Last Reading {count} s Ago',{count:Math.floor(age)}):T('Last Reading {count} min Ago',{count:Math.floor(age/60)})}</div>`:'';
       const hex=img&&!safeLocal?paintHex(C):null;
       const html=`<style>${CSS}</style><ha-card class="${this._hass.themes?.darkMode?'dark':''}">
         ${cardHeading}
         <div class="hero ${img?'':'plain'}" data-e="${esc(E.battery)}" tabindex="0" role="button">${img?`<img data-paint="${hex||''}" src="${esc(img)}" alt="">`:''}<div class="st"><i class="${isCharging?'pulse':''}" style="background:${dot}"></i>${esc(head)} · ${esc(locLabel)}</div>${screen}</div>
         ${C.show_charging!==false&&cells.length?`<div class="fg tiles charging-tiles">${cells.map(x=>`<div class="tile" data-e="${esc(x.entity)}" tabindex="0" role="button" aria-label="${esc(x.label+' '+x.value+' '+x.unit)}"><span class="soft tile-label">${esc(x.label)}</span><b class="tile-value">${esc(x.value)}</b><span class="soft tile-unit">${esc(x.unit)}</span></div>`).join('')}</div>`:''}
-        <div class="nums"><div class="big" data-e="${esc(rangeId||E.battery)}" tabindex="0" role="button">${d(km)}<small>${distUnit}</small></div><div class="rng"><b>${pct===null?'Battery Unavailable':Math.round(pct)+'% Battery'}</b><span class="soft">${esc(source)}${C.show_oem_range!==false&&rangeId!==E.range&&oem!==null?' · Vehicle '+d(oem)+' '+distUnit:''}</span>${C.show_energy===true&&energy!==null?`<span class="soft">${energy.toFixed(1)} kWh Remaining</span>`:''}</div></div>
-        <div class="bar" aria-label="${pct===null?'Battery Unavailable':pct+'% Battery'}"><i class="${isCharging?'chg':''}" style="width:${pct??0}%;background-color:${pct!==null&&pct<12?'#eb5757':'#c9b98f'}"></i></div>
+        <div class="nums"><div class="big" data-e="${esc(rangeId||E.battery)}" tabindex="0" role="button">${d(km)}<small>${distUnit}</small></div><div class="rng"><b>${pct===null?T('Battery Unavailable'):T('{percent}% Battery',{percent:Math.round(pct)})}</b><span class="soft">${esc(T(source))}${C.show_oem_range!==false&&rangeId!==E.range&&oem!==null?' · '+T('Vehicle {range}',{range:d(oem)+' '+distUnit}):''}</span>${C.show_energy===true&&energy!==null?`<span class="soft">${T('{energy} kWh Remaining',{energy:N(energy.toFixed(1))})}</span>`:''}</div></div>
+        <div class="bar" aria-label="${pct===null?T('Battery Unavailable'):T('{percent}% Battery',{percent:N(pct)})}"><i class="${isCharging?'chg':''}" style="width:${pct??0}%;background-color:${pct!==null&&pct<12?'#eb5757':'#c9b98f'}"></i></div>
         ${C.show_tiles!==false&&consumptionHtml.length?`<div class="consumption-block">${heading?`<div class="tile-heading">${esc(heading)}</div>`:''}<div class="tiles consumption-tiles">${consumptionHtml.join('')}</div></div>`:''}
         ${C.show_tiles!==false&&tileHtml.length?`<div class="tiles">${tileHtml.join('')}</div>`:''}
         ${this.ok('message')?`<div class="msg">${esc(this.value('message'))}</div>`:''}${C.show_condition!==false&&chips.length?`<div class="chips">${chips.join('')}</div>`:''}
-        ${C.show_controls!==false&&this.binary('toggle')!==null?`<button data-toggle="${esc(E.toggle)}" role="switch" aria-checked="${this.binary('toggle')}">${esc(C.toggle_name||this.state(E.toggle)?.attributes?.friendly_name||'Switch')}<i></i></button>`:''}
+        ${C.show_controls!==false&&this.binary('toggle')!==null?`<button data-toggle="${esc(E.toggle)}" role="switch" aria-checked="${this.binary('toggle')}">${esc(C.toggle_name||this.state(E.toggle)?.attributes?.friendly_name||T('Switch'))}<i></i></button>`:''}
         ${status}</ha-card>`;
       if(html!==this._h){this._h=html;this.shadowRoot.innerHTML=html;this.applyPaint(pack,builtIn,pic,hex,night);}
     }
@@ -864,23 +1243,25 @@ const vehicleDiscovery = (() => {
     fieldValue(key,c,resolved,read){
       if(key==='device')return resolved.device;
       if(key==='show_title')return c.show_title??false;
-      if(key==='name')return c.name??'Vehicle Overview';
+      if(key==='name')return c.name??localize.translator(this._hass)('Vehicle Overview');
       if(key==='entity_doors'||key==='entity_windows')return resolved.out[key.slice(7)]||[];
       if(key.startsWith('entity_'))return resolved.out[key.slice(7)];
       return read(c,key);
     }
     describeFields(fields,c,resolved){
-      return fields.map(field=>{
+      const T=localize.translator(this._hass);
+      return fields.map(item=>localize.field(T,item)).map(field=>{
         if(!field.name.startsWith('entity_'))return field;
         const key=field.name.slice(7), id=resolved.out[key];
         const manual=Object.hasOwn(c.entities||{},key);
         if((!id||!id.length)&&!manual)return field;
         const unavailable=states(id).some(item=>BAD.has(norm(this._hass.states?.[item]?.state)));
         const mode=manual?(id?'Manual':'Disabled'):'Auto';
-        return {...field,label:field.label+' · '+mode+(unavailable?' · Unavailable':'')};
+        return {...field,label:field.label+' · '+T(mode)+(unavailable?' · '+T('Unavailable'):'')};
       });
     }
     updateDiscovery(c,resolved){
+      const T=localize.translator(this._hass);
       const overrides=[...Object.keys(ROLES),"doors","windows"].filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
@@ -892,8 +1273,8 @@ const vehicleDiscovery = (() => {
       };
       const status=this.shadowRoot.querySelector('[data-discovery]');
       const missing=resolved.device&&!Object.values(this._hass.entities||{}).some(e=>e.device_id===resolved.device&&!e.disabled_by);
-      const notice=resolved.multiple?'Multiple vehicles available. Choose a device for discovery.':missing?'Selected device unavailable.':'';
-      const manual=overrides.length?'Review manual mappings: '+overrides.join(', '):'';
+      const notice=resolved.multiple?T('Multiple vehicles available. Choose a device for discovery.'):missing?T('Selected device unavailable.'):'';
+      const manual=overrides.length?T('Review manual mappings: {sensors}',{sensors:overrides.join(', ')}):'';
       const message=[notice,manual].filter(Boolean).join(' ');
       if(status.textContent!==message)status.textContent=message;
       status.hidden=!status.textContent;
@@ -908,6 +1289,7 @@ const vehicleDiscovery = (() => {
     }
     connectedCallback(){this.render();}
     init(){
+      const T=localize.translator(this._hass);
       this.shadowRoot.innerHTML=`<style>
         :host{display:block;} p{color:var(--secondary-text-color,#aaa);font-size:13px;line-height:1.45;margin:8px 0;}
         [data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px;}
@@ -924,18 +1306,18 @@ const vehicleDiscovery = (() => {
         .cons-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;}
         .cons-editor button{font:inherit;color:var(--primary-text-color,#eee);background:var(--secondary-background-color,#80808020);border:1px solid var(--divider-color,#8886);border-radius:8px;padding:6px 10px;cursor:pointer;}
         .cons-editor button:disabled{opacity:.45;cursor:default}
-      </style><p>Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.</p><p data-discovery role="status"></p><button type="button" data-restore hidden>Restore Automatic Discovery</button><p data-scope hidden>Clears the listed sensor overrides on this card only.</p>
+      </style><p>${T('Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.')}</p><p data-discovery role="status"></p><button type="button" data-restore hidden>${T('Restore Automatic Discovery')}</button><p data-scope hidden>${T('Clears the listed sensor overrides on this card only.')}</p>
       <ha-form data-section="vehicle"></ha-form>
-      <details open><summary>Range Estimation</summary><ha-form data-section="range"></ha-form></details>
-      <details class="cons-editor"><summary>Consumption Display</summary><p>Choose which consumption readings appear, independently of the calculation source.</p><div class="cons-options"><ha-form data-section="consumption"></ha-form><div class="cons-buttons"><button type="button" data-mode></button></div></div><div class="cons-rows"></div></details>
-      <details><summary>Charging Settings</summary><ha-form data-section="charging"></ha-form></details>
-      <details><summary>Vehicle Appearance</summary><ha-form data-section="model"></ha-form><ha-form data-section="appearance"></ha-form><div data-paint-picker hidden>
+      <details open><summary>${T('Range Estimation')}</summary><ha-form data-section="range"></ha-form></details>
+      <details class="cons-editor"><summary>${T('Consumption Display')}</summary><p>${T('Choose which consumption readings appear, independently of the calculation source.')}</p><div class="cons-options"><ha-form data-section="consumption"></ha-form><div class="cons-buttons"><button type="button" data-mode></button></div></div><div class="cons-rows"></div></details>
+      <details><summary>${T('Charging Settings')}</summary><ha-form data-section="charging"></ha-form></details>
+      <details><summary>${T('Vehicle Appearance')}</summary><ha-form data-section="model"></ha-form><ha-form data-section="appearance"></ha-form><div data-paint-picker hidden>
         <div data-wheel></div><p role="status" data-loading></p>
-        <label>Brightness <input data-brightness type="range" min="0" max="255" step="1"></label>
-        <div class="paint-actions"><span></span><code></code><button type="button">Clear Custom Colour</button></div>
-      </div><ha-form data-section="appearanceOptions"></ha-form><p>Paint colours apply to built-in artwork only. Chery Q preset shades are approximate. Custom images and non-consumption tiles can be configured in YAML.</p></details>
-      <details><summary>Sensor Overrides <span class="count" data-override-count></span></summary><p>Clear a manual selection to resume discovery.</p><ha-form data-section="overrides"></ha-form></details>
-      <details><summary>Diagnostics</summary><ha-form data-section="diagnostics"></ha-form></details>`;
+        <label>${T('Brightness')} <input data-brightness type="range" min="0" max="255" step="1"></label>
+        <div class="paint-actions"><span></span><code></code><button type="button">${T('Clear Custom Colour')}</button></div>
+      </div><ha-form data-section="appearanceOptions"></ha-form><p>${T('Paint colours apply to built-in artwork only. Chery Q preset shades are approximate. Custom images and non-consumption tiles can be configured in YAML.')}</p></details>
+      <details><summary>${T('Sensor Overrides')} <span class="count" data-override-count></span></summary><p>${T('Clear a manual selection to resume discovery.')}</p><ha-form data-section="overrides"></ha-form></details>
+      <details><summary>${T('Diagnostics')}</summary><ha-form data-section="diagnostics"></ha-form></details>`;
       this._picker=this.shadowRoot.querySelector('[data-paint-picker]');
       this._brightness=this._picker.querySelector('[data-brightness]');
       this._picker.querySelector('button').addEventListener('click',()=>{
@@ -979,11 +1361,12 @@ const vehicleDiscovery = (() => {
       if(hex!==this._config.custom_colour)this.emitConfig({...this._config,custom_colour:hex});
     }
     async loadWheel(){
+      const T=localize.translator(this._hass);
       if(this._loadingWheel||this._wheel)return;
       this._loadingWheel=true;
       const name='ha-hs-color-picker',msg=this._picker.querySelector('[data-loading]');
-      msg.textContent='Loading Home Assistant colour wheel…';
-      const timer=setTimeout(()=>{msg.textContent='Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.';},6000);
+      msg.textContent=T('Loading Home Assistant colour wheel…');
+      const timer=setTimeout(()=>{msg.textContent=T('Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.');},6000);
       try{
         if(!customElements.get(name)){
           const helpers=await window.loadCardHelpers?.();
@@ -1009,7 +1392,7 @@ const vehicleDiscovery = (() => {
         msg.textContent='';
         this.syncWheel();
       }catch{
-        msg.textContent='Unable to load the Home Assistant colour wheel. You can still select a preset.';
+        msg.textContent=T('Unable to load the Home Assistant colour wheel. You can still select a preset.');
       }finally{clearTimeout(timer);this._loadingWheel=false;}
     }
     syncWheel(){
@@ -1050,7 +1433,7 @@ const vehicleDiscovery = (() => {
         if(!same(form._cardData,data)){form._cardData={...data};form.data=data;}
       }
       const count=OVERRIDES.filter(f=>!cleared(editorValue(c,f.name))).length;
-      this.shadowRoot.querySelector('[data-override-count]').textContent=count?`(${count} configured)`:'';
+      this.shadowRoot.querySelector('[data-override-count]').textContent=count?localize.translator(this._hass)('({count} configured)',{count}):'';
       this.renderConsumption();
     }
     emitConfig(next){
@@ -1062,17 +1445,17 @@ const vehicleDiscovery = (() => {
     renderConsumption(){
       const container=this.shadowRoot.querySelector('.cons-rows'),opts=this.shadowRoot.querySelector('.cons-options');
       if(!container||!opts)return;
-      const c=this._config,explicit=Array.isArray(c.consumption_tiles);
-      opts.querySelector('[data-mode]').textContent=explicit?'Restore automatic consumption display':'Customise consumption tiles';
+      const T=localize.translator(this._hass),c=this._config,explicit=Array.isArray(c.consumption_tiles);
+      opts.querySelector('[data-mode]').textContent=T(explicit?'Restore automatic consumption display':'Customise consumption tiles');
       if(!explicit){if(this._rowCount!==-1)container.replaceChildren();this._rowCount=-1;return;}
       const rows=c.consumption_tiles;
       if(this._rowCount!==rows.length||!container.querySelector('[data-add]')){
         container.replaceChildren();this._rowCount=rows.length;
         rows.forEach((_,i)=>{
           const el=document.createElement('div');el.className='cons-row';
-          el.innerHTML='<ha-form></ha-form><div class="cons-buttons"><button type="button" data-up>Move up</button><button type="button" data-down>Move down</button><button type="button" data-remove>Remove</button></div>';
+          el.innerHTML='<ha-form></ha-form><div class="cons-buttons"><button type="button" data-up>'+T('Move up')+'</button><button type="button" data-down>'+T('Move down')+'</button><button type="button" data-remove>'+T('Remove')+'</button></div>';
           const f=el.querySelector('ha-form');f.computeLabel=x=>x.label||x.name;
-          f.schema=[entity('entity','Consumption sensor','sensor'),textField('name','Tile label'),number('decimals','Decimal places',0,6,1)];
+          f.schema=[entity('entity','Consumption sensor','sensor'),textField('name','Tile label'),number('decimals','Decimal places',0,6,1)].map(item=>localize.field(T,item));
           f.addEventListener('value-changed',e=>{
             e.stopPropagation();const nextRows=this._config.consumption_tiles.map(t=>({...t})),d=e.detail.value||{};
             if(!nextRows[i])return;const row={...nextRows[i]};
@@ -1090,7 +1473,7 @@ const vehicleDiscovery = (() => {
           el.querySelector('[data-up]').disabled=i===0;el.querySelector('[data-down]').disabled=i===rows.length-1;
           container.append(el);
         });
-        const add=document.createElement('button');add.type='button';add.dataset.add='';add.textContent='Add consumption tile';
+        const add=document.createElement('button');add.type='button';add.dataset.add='';add.textContent=T('Add consumption tile');
         add.addEventListener('click',()=>this.emitConfig({...this._config,consumption_tiles:[...this._config.consumption_tiles,{decimals:1}]}));container.append(add);
       }
       const forms=container.querySelectorAll('ha-form');rows.forEach((t,i)=>{
@@ -1195,10 +1578,11 @@ const vehicleDiscovery = (() => {
     disconnectedCallback(){clearInterval(this._timer)}
     set hass(h){this._hass=h;if(!this._c)return;if(this._registry!==h.entities||!this._e||!this._sig){this._registry=h.entities;const r=choose(this._c,h);this._e=r.out;this._multiple=r.multiple;}
       const ids=Object.values(this._e).filter(Boolean).concat('sun.sun');
-      const stamp=JSON.stringify([this._e,ids.map(id=>{const s=h.states[id];return [s?.state,s?.attributes?.unit_of_measurement,s?.attributes?.hvac_action]}),Math.floor(Date.now()/1000)]);
+      const stamp=JSON.stringify([localize.signature(h),this._e,ids.map(id=>{const s=h.states[id];return [s?.state,s?.attributes?.unit_of_measurement,s?.attributes?.hvac_action]}),Math.floor(Date.now()/1000)]);
       if(stamp===this._sig)return;this._sig=stamp;this.draw();
     }
     draw(){
+      const T=localize.translator(this._hass),N=v=>localize.number(this._hass,v);
       const c=this._c,E=this._e,h=this._hass,st=k=>h.states[E[k]],s=k=>st(k)?.state,n=k=>num(s(k)),u=k=>st(k)?.attributes?.unit_of_measurement,open=k=>openState(s(k)),t=c.thresholds||{};
       const bg=c.background||'auto',night=bg==='night'||(bg==='auto'&&h.states['sun.sun']?.state==='below_horizon'),studio=bg==='studio';
       const pack=vehiclePacks.get(c,'condition');
@@ -1209,11 +1593,11 @@ const vehicleDiscovery = (() => {
       const dm=mode(c,'doors'),wm=mode(c,'windows'),bm=mode(c,'boot'),lm=mode(c,'lock'),cm=mode(c,'climate','warnings'),vm=mode(c,'voltage');
       const dr=POS.map(p=>E['door_'+p]?open('door_'+p):null),wr=POS.map(p=>E['window_'+p]?open('window_'+p):null),ds=aggregate(dr,open('doors')),ws=aggregate(wr,open('windows')),bs=open('boot'),ls=lockState(s('lock')),cs=climateState(st('climate'));
       const dCount=dr.filter(Boolean).length,wCount=wr.filter(Boolean).length;
-      const summary=(kind,state,count,id,m)=>show(m,state===true)&&id?chip(state===true?(count===0?kind+' Open':count+' '+kind+(count===1?'':'s')+' Open'):state===false?kind+(kind==='Boot'?'':'s')+' Closed':kind+(kind==='Boot'?'':'s')+' Unknown',state===true?'warning':state===false?'ok':'unknown',id):'';
+      const summary=(kind,state,count,id,m)=>show(m,state===true)&&id?chip(T(state===true?(count===0?kind+' Open':count===1?'1 '+kind+' Open':'{count} '+kind+'s Open'):kind+(kind==='Boot'?'':'s')+(state===false?' Closed':' Unknown'),{count}),state===true?'warning':state===false?'ok':'unknown',id):'';
       const ids=(base,arr)=>E[base+'s']||E[base+'_'+POS[arr.findIndex(Boolean)]]||POS.map(p=>E[base+'_'+p]).find(Boolean);
-      let lock=E.lock&&show(lm,ls===true)?chip(ls===true?'Unlocked':ls===false?'Locked':'Lock Unknown',ls===true?'warning':ls===false?'ok':'unknown',E.lock,ls===true?'lock-open-variant':'lock'):'';
+      let lock=E.lock&&show(lm,ls===true)?chip(T(ls===true?'Unlocked':ls===false?'Locked':'Lock Unknown'),ls===true?'warning':ls===false?'ok':'unknown',E.lock,ls===true?'lock-open-variant':'lock'):'';
       const loc=norm(s('location'));
-      if(c.show_location===true&&E.location)lock+=chip(loc==='home'||loc==='on'?'Home':bad(loc)?'Location Unknown':'Away','normal',E.location);
+      if(c.show_location===true&&E.location)lock+=chip(T(loc==='home'||loc==='on'?'Home':bad(loc)?'Location Unknown':'Away'),'normal',E.location);
       const tyreParts=POS.map((p,i)=>{
         const pk='pressure_'+p,tk='temperature_'+p,pv=pressure(n(pk),u(pk)),tv=tempC(n(tk),u(tk));
         const ps=severity(pv,t.pressure_low,t.pressure_critical_low,t.pressure_high,t.pressure_critical_high),ts=severity(tv,null,null,t.temperature_high,t.temperature_critical_high);
@@ -1222,24 +1606,24 @@ const vehicleDiscovery = (() => {
         if(!pvshow&&!tvshow&&!svshow)return '';
         const pu=c.pressure_unit==='psi'?'psi':c.pressure_unit==='kPa'?'kPa':'bar',val=pv===null?'–':(pv*(pu==='psi'?14.5037738:pu==='kPa'?100:1)).toFixed(pu==='bar'?1:0);
         const tu=c.temperature_unit==='°F'?'°F':'°C',temp=tv===null?'–':Math.round(tu==='°F'?tv*9/5+32:tv)+tu;
-        return '<div class="tyre '+['tl','tr','bl','br'][i]+'"><span class="label">'+NAMES[i]+'</span>'+(pvshow?'<span class="value '+ps+'"'+tap(E[pk])+'>'+val+'<span class="unit">'+(pv===null?'':pu)+'</span></span>':'')+(svshow?'<span class="value status '+ss+'"'+tap(E[sk])+'>'+label+'</span>':'')+(tvshow?'<span class="temperature '+ts+'"'+tap(E[tk])+'>'+temp+'</span>':'')+'<hr></div>';
+        return '<div class="tyre '+['tl','tr','bl','br'][i]+'"><span class="label">'+T(NAMES[i])+'</span>'+(pvshow?'<span class="value '+ps+'"'+tap(E[pk])+'>'+N(val)+'<span class="unit">'+(pv===null?'':pu)+'</span></span>':'')+(svshow?'<span class="value status '+ss+'"'+tap(E[sk])+'>'+T(label)+'</span>':'')+(tvshow?'<span class="temperature '+ts+'"'+tap(E[tk])+'>'+temp+'</span>':'')+'<hr></div>';
       }).join('');
       let markers='';
       POS.forEach((p,i)=>{
         const d=dm!=='hidden'&&dr[i]===true,w=wm!=='hidden'&&wr[i]===true;if(!d&&!w)return;
-        const mk=(kind,key,ico)=>'<button type="button" data-e="'+esc(E[key])+'" title="'+NAMES[i]+' '+kind+' Open" aria-label="'+NAMES[i]+' '+kind+' Open">'+icon(ico)+'</button>';
-        markers+='<div class="marker '+(i%2?'right':'left')+'" style="top:'+pack.markerRows[i<2?0:1]+'%">'+(d?mk('Door','door_'+p,'car-door'): '')+(w?mk('Window','window_'+p,'car-door-lock'): '')+'<i></i><span class="words">'+(d&&w?'Door / Window':d?'Door Open':'Window Open')+'</span></div>';
+        const mk=(kind,key,ico)=>'<button type="button" data-e="'+esc(E[key])+'" title="'+T(NAMES[i]+' '+kind+' Open')+'" aria-label="'+T(NAMES[i]+' '+kind+' Open')+'">'+icon(ico)+'</button>';
+        markers+='<div class="marker '+(i%2?'right':'left')+'" style="top:'+pack.markerRows[i<2?0:1]+'%">'+(d?mk('Door','door_'+p,'car-door'): '')+(w?mk('Window','window_'+p,'car-door-lock'): '')+'<i></i><span class="words">'+T(d&&w?'Door / Window':d?'Door Open':'Window Open')+'</span></div>';
       });
-      if(bs===true&&bm!=='hidden')markers+='<div class="boot-marker">'+chip('Boot Open','warning',E.boot,'car-back')+'</div>';
+      if(bs===true&&bm!=='hidden')markers+='<div class="boot-marker">'+chip(T('Boot Open'),'warning',E.boot,'car-back')+'</div>';
       const v=volts(n('voltage'),u('voltage')),vs=severity(v,t.voltage_low,t.voltage_critical_low,t.voltage_high,t.voltage_critical_high);
       let chips=summary('Door',ds,dCount,ids('door',dr),dm)+summary('Window',ws,wCount,ids('window',wr),wm)+summary('Boot',bs,0,E.boot,bm);
-      if(E.voltage&&show(vm,warn(vs)))chips+=chip(v===null?'12 V Unknown':v.toFixed(1)+' V',vs,E.voltage);
-      if(E.climate&&show(cm,cs===true))chips+=chip(cs===true?'Climate On':cs===false?'Climate Off':'Climate Unknown',cs===true?'warning':cs===false?'ok':'unknown',E.climate,'fan');
+      if(E.voltage&&show(vm,warn(vs)))chips+=chip(v===null?T('12 V Unknown'):N(v.toFixed(1))+' V',vs,E.voltage);
+      if(E.climate&&show(cm,cs===true))chips+=chip(T(cs===true?'Climate On':cs===false?'Climate Off':'Climate Unknown'),cs===true?'warning':cs===false?'ok':'unknown',E.climate,'fan');
       const date=Date.parse(s('last_reading')),age=Number.isFinite(date)?Math.max(0,(Date.now()-date)/1000):null,stale=num(c.stale_after_minutes)>0&&age!==null&&age>num(c.stale_after_minutes)*60;
-      const diagMode=mode(c,'diagnostics','always'),diagText=(stale?'Data May Be Stale · ':'')+(age===null?'Last Reading Unknown':'Last Reading '+(age<60?Math.floor(age)+' s':Math.floor(age/60)+' min')+' Ago'),diag=text=>show(diagMode,stale)&& (E.last_reading||stale)?'<div class="diag '+(stale?'warning':'')+'"'+tap(E.last_reading)+'>'+text+'</div>':'';
+      const diagMode=mode(c,'diagnostics','always'),diagText=(stale?T('Data May Be Stale')+' · ':'')+(age===null?T('Last Reading Unknown'):age<60?T('Last Reading {count} s Ago',{count:Math.floor(age)}):T('Last Reading {count} min Ago',{count:Math.floor(age/60)})),diag=text=>show(diagMode,stale)&& (E.last_reading||stale)?'<div class="diag '+(stale?'warning':'')+'"'+tap(E.last_reading)+'>'+text+'</div>':'';
       const painted=paint&&this.paintedImage(paint,night,image);
-      const empty=!Object.values(E).some(Boolean)?'<div class="empty">'+(this._multiple?'Multiple cars found. Select a vehicle device.':'Select a CarLinko vehicle or manually select sensors.')+'</div>':'';
-      const html=text=>'<style>'+CSS+'</style><ha-card><div class="scene '+(studio?'studio':night?'night':'')+'" style=\'--driveway:'+background+layout+'\'>'+(c.show_title!==false||lock?'<header class="head">'+(c.show_title===false?'':'<span class="title" role="heading" aria-level="2">'+esc(c.name||'Vehicle Condition')+'</span>')+'<div class="locks">'+lock+'</div></header>':'')+'<div class="field"><img class="car" alt="Vehicle top view" src="'+esc(painted||image.src)+'"'+lighting+' data-paint="'+esc(paint||'')+'">'+tyreParts+markers+'</div></div>'+ (chips?'<div class="chips">'+chips+'</div>':'')+empty+diag(text)+'</ha-card>';
+      const empty=!Object.values(E).some(Boolean)?'<div class="empty">'+T(this._multiple?'Multiple cars found. Select a vehicle device.':'Select a CarLinko vehicle or manually select sensors.')+'</div>':'';
+      const html=text=>'<style>'+CSS+'</style><ha-card><div class="scene '+(studio?'studio':night?'night':'')+'" style=\'--driveway:'+background+layout+'\'>'+(c.show_title!==false||lock?'<header class="head">'+(c.show_title===false?'':'<span class="title" role="heading" aria-level="2">'+esc(c.name||T('Vehicle Condition'))+'</span>')+'<div class="locks">'+lock+'</div></header>':'')+'<div class="field"><img class="car" alt="'+T('Vehicle top view')+'" src="'+esc(painted||image.src)+'"'+lighting+' data-paint="'+esc(paint||'')+'">'+tyreParts+markers+'</div></div>'+ (chips?'<div class="chips">'+chips+'</div>':'')+empty+diag(text)+'</ha-card>';
       // The reading age changes every second. Update its text alone, without rebuilding the images.
       const frame=html('');
       if(frame===this._frame){
@@ -1376,12 +1760,13 @@ const vehicleDiscovery = (() => {
     fieldValue(key,c,resolved,read){
       if(key==='device')return resolved.device;
       if(key==='show_title')return c.show_title??true;
-      if(key==='name')return c.name??'Vehicle Condition';
+      if(key==='name')return c.name??localize.translator(this._hass)('Vehicle Condition');
       if(key.startsWith('entity_'))return resolved.out[key.slice(7)];
       return read(c,key);
     }
     describeFields(fields,c,resolved){
-      return fields.map(field=>{
+      const T=localize.translator(this._hass);
+      return fields.map(item=>localize.field(T,item)).map(field=>{
         if(!field.name.startsWith('entity_'))return field;
         const key=field.name.slice(7), id=resolved.out[key];
         const manual=Object.hasOwn(c.entities||{},key);
@@ -1389,10 +1774,11 @@ const vehicleDiscovery = (() => {
         const state=this._hass.states?.[id]?.state;
         const unavailable=id&&(!state||state==='unavailable'||state==='unknown');
         const mode=manual?(id?'Manual':'Disabled'):'Auto';
-        return {...field,label:field.label+' · '+mode+(unavailable?' · Unavailable':'')};
+        return {...field,label:field.label+' · '+T(mode)+(unavailable?' · '+T('Unavailable'):'')};
       });
     }
     updateDiscovery(c,resolved){
+      const T=localize.translator(this._hass);
       const overrides=FIELDS.filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
@@ -1404,8 +1790,8 @@ const vehicleDiscovery = (() => {
       };
       const status=this.shadowRoot.querySelector('[data-discovery]');
       const missing=resolved.device&&!Object.values(this._hass.entities||{}).some(e=>e.device_id===resolved.device&&!e.disabled_by);
-      const notice=resolved.multiple?'Multiple vehicles available. Choose a device for discovery.':missing?'Selected device unavailable.':'';
-      const manual=overrides.length?'Review manual mappings: '+overrides.join(', '):'';
+      const notice=resolved.multiple?T('Multiple vehicles available. Choose a device for discovery.'):missing?T('Selected device unavailable.'):'';
+      const manual=overrides.length?T('Review manual mappings: {sensors}',{sensors:overrides.join(', ')}):'';
       const message=[notice,manual].filter(Boolean).join(' ');
       if(status.textContent!==message)status.textContent=message;
       status.hidden=!status.textContent;
@@ -1420,8 +1806,9 @@ const vehicleDiscovery = (() => {
     }
     connectedCallback(){this.render();}
     init(){
+      const T=localize.translator(this._hass);
       const sections=[['appearance','Vehicle Appearance'],['tyres','Tyre Sensors'],['doors','Door Sensors'],['windows','Window Sensors'],['security','Lock, Boot & Climate'],['battery','12 V Battery'],['thresholds','Warning Thresholds'],['display','Display Options'],['diagnostics','Diagnostics']];
-      this.shadowRoot.innerHTML='<style>:host{display:block}[data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px}summary{cursor:pointer;font-weight:600;min-height:24px}details[open] summary{margin-bottom:10px}p{font-size:13px;color:var(--secondary-text-color,#aaa);line-height:1.4}[data-wheel] ha-hs-color-picker{display:block;width:min(100%,255px);aspect-ratio:1;margin:14px auto}[data-brightness]{width:100%;accent-color:var(--primary-color)}.paint-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.paint-actions span{width:26px;height:26px;border:1px solid var(--divider-color,#8886);border-radius:50%}.paint-actions button{margin-left:auto;font:inherit;background:none;border:1px solid var(--divider-color,#8886);color:var(--primary-color);padding:10px;border-radius:10px;cursor:pointer}</style><p>Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.</p><p data-discovery role="status"></p><button type="button" data-restore hidden>Restore Automatic Discovery</button><p data-scope hidden>Clears the listed sensor overrides on this card only.</p><ha-form data-section="vehicle"></ha-form>'+sections.map(([key,label])=>'<details '+(key==='appearance'?'open':'')+'><summary>'+label+'</summary>'+(key==='appearance'?'<ha-form data-section="model"></ha-form>':'')+(key==='thresholds'?'<p>Optional thresholds in bar, °C and volts regardless of display units. Leave blank to disable a limit; use your vehicle specifications.</p>':'')+'<ha-form data-section="'+key+'"></ha-form>'+(key==='appearance'?'<div data-paint-picker hidden><div data-wheel></div><p role="status" data-loading></p><label>Brightness <input data-brightness type="range" min="0" max="255" step="1"></label><div class="paint-actions"><span></span><code></code><button type="button">Clear Custom Colour</button></div></div><ha-form data-section="appearanceOptions"></ha-form>':'')+'</details>').join('');
+      this.shadowRoot.innerHTML='<style>:host{display:block}[data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px}summary{cursor:pointer;font-weight:600;min-height:24px}details[open] summary{margin-bottom:10px}p{font-size:13px;color:var(--secondary-text-color,#aaa);line-height:1.4}[data-wheel] ha-hs-color-picker{display:block;width:min(100%,255px);aspect-ratio:1;margin:14px auto}[data-brightness]{width:100%;accent-color:var(--primary-color)}.paint-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.paint-actions span{width:26px;height:26px;border:1px solid var(--divider-color,#8886);border-radius:50%}.paint-actions button{margin-left:auto;font:inherit;background:none;border:1px solid var(--divider-color,#8886);color:var(--primary-color);padding:10px;border-radius:10px;cursor:pointer}</style><p>'+T('Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.')+'</p><p data-discovery role="status"></p><button type="button" data-restore hidden>'+T('Restore Automatic Discovery')+'</button><p data-scope hidden>'+T('Clears the listed sensor overrides on this card only.')+'</p><ha-form data-section="vehicle"></ha-form>'+sections.map(([key,label])=>'<details '+(key==='appearance'?'open':'')+'><summary>'+T(label)+'</summary>'+(key==='appearance'?'<ha-form data-section="model"></ha-form>':'')+(key==='thresholds'?'<p>'+T('Optional thresholds in bar, °C and volts regardless of display units. Leave blank to disable a limit; use your vehicle specifications.')+'</p>':'')+'<ha-form data-section="'+key+'"></ha-form>'+(key==='appearance'?'<div data-paint-picker hidden><div data-wheel></div><p role="status" data-loading></p><label>'+T('Brightness')+' <input data-brightness type="range" min="0" max="255" step="1"></label><div class="paint-actions"><span></span><code></code><button type="button">'+T('Clear Custom Colour')+'</button></div></div><ha-form data-section="appearanceOptions"></ha-form>':'')+'</details>').join('');
       this._picker=this.shadowRoot.querySelector('[data-paint-picker]');this._brightness=this._picker.querySelector('[data-brightness]');
       this._picker.querySelector('button').addEventListener('click',()=>this.emitConfig(clearPaint(this._config)));
       this._brightness.addEventListener('input',()=>{if(!this._hsv)return;this._hsv[2]=Number(this._brightness.value);if(this._wheel)this._wheel.colorBrightness=this._hsv[2];this.paintPreview(this._hsv);});
@@ -1445,11 +1832,12 @@ const vehicleDiscovery = (() => {
       if(hex!==this._config.custom_colour)this.emitConfig({...this._config,custom_colour:hex});
     }
     async loadWheel(){
+      const T=localize.translator(this._hass);
       if(this._loadingWheel||this._wheel)return;
       this._loadingWheel=true;
       const name='ha-hs-color-picker',msg=this._picker.querySelector('[data-loading]');
-      msg.textContent='Loading Home Assistant colour wheel…';
-      const timer=setTimeout(()=>{msg.textContent='Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.';},6000);
+      msg.textContent=T('Loading Home Assistant colour wheel…');
+      const timer=setTimeout(()=>{msg.textContent=T('Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.');},6000);
       try{
         if(!customElements.get(name)){
           const helpers=await window.loadCardHelpers?.();
@@ -1475,7 +1863,7 @@ const vehicleDiscovery = (() => {
         msg.textContent='';
         this.syncWheel();
       }catch{
-        msg.textContent='Unable to load the Home Assistant colour wheel. You can still select a preset.';
+        msg.textContent=T('Unable to load the Home Assistant colour wheel. You can still select a preset.');
       }finally{clearTimeout(timer);this._loadingWheel=false;}
     }
     syncWheel(){
@@ -1749,11 +2137,11 @@ const vehicleDiscovery = (() => {
     const rows=data.trips;
     return {trip:data.active||rows.at(-1)||{},recent:[...rows].reverse().slice(0,clamp(Math.floor(num(count)??5),1,30))};
   }
-  function formatDate(t,zone){
+  function formatDate(t,zone,locale='en-GB'){
     if(!Number.isFinite(t))return ['–',''];
     try{
       const date=new Date(t),opts=zone?{timeZone:zone}:{};
-      return [new Intl.DateTimeFormat('en-GB',{...opts,day:'2-digit',month:'short',year:'2-digit'}).format(date),new Intl.DateTimeFormat('en-GB',{...opts,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date)];
+      return [new Intl.DateTimeFormat(locale,{...opts,day:'2-digit',month:'short',year:'2-digit'}).format(date),new Intl.DateTimeFormat(locale,{...opts,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date)];
     }catch{return [new Date(t).toISOString().slice(0,10),new Date(t).toISOString().slice(11,16)]}
   }
   function format(v,type,c){
@@ -1782,25 +2170,27 @@ const vehicleDiscovery = (() => {
   const shown=(c,k)=>c.display?.[k]!==false;
   const label=(c,k,f)=>c.labels?.[k]||f;
   const hasValue=r=>r&&Object.keys(METRICS).some(k=>nonnegative(r[k]));
-  function formatMetric(row,k,c){
+  function formatMetric(row,k,c,hass){
     const [v,u]=format(row?.[k],METRICS[k][1],c);
-    return [u&&row?.confidence?.[k]==='reduced'?'~'+v:v,u];
+    const shown=localize.number(hass,v);
+    return [u&&row?.confidence?.[k]==='reduced'?'~'+shown:shown,u];
   }
-  function confidenceTitle(row,k){
+  function confidenceTitle(row,k,T){
     const status=row?.confidence?.[k];
-    return status==='reduced'?' title="Reduced timing or speed confidence"':status==='insufficient'?' title="Insufficient reliable data"':'';
+    return status==='reduced'?' title="'+T('Reduced timing or speed confidence')+'"':status==='insufficient'?' title="'+T('Insufficient reliable data')+'"':'';
   }
-  function tile(c,k,row){
-    const [title]=METRICS[k];const [v,u]=formatMetric(row,k,c);
-    return '<div class="tile"><div class="label">'+esc(label(c,k,title))+'</div><div class="value"'+confidenceTitle(row,k)+'>'+esc(v)+'</div><div class="unit">'+esc(u)+'</div></div>';
+  function tile(c,k,row,hass){
+    const T=localize.translator(hass),[title]=METRICS[k];const [v,u]=formatMetric(row,k,c,hass);
+    return '<div class="tile"><div class="label">'+esc(label(c,k,T(title)))+'</div><div class="value"'+confidenceTitle(row,k,T)+'>'+esc(v)+'</div><div class="unit">'+esc(u)+'</div></div>';
   }
-  function grid(c,keys,row){return '<div class="grid">'+keys.map(k=>tile(c,k,row)).join('')+'</div>';}
-  function table(c,rows,zone){
-    if(!rows.length)return '<div class="empty">No completed trips available.</div>';
+  function grid(c,keys,row,hass){return '<div class="grid">'+keys.map(k=>tile(c,k,row,hass)).join('')+'</div>';}
+  function table(c,rows,hass){
+    const T=localize.translator(hass);
+    if(!rows.length)return '<div class="empty">'+T('No completed trips available.')+'</div>';
     const cols=['distance','consumption','avg_speed'];
-    return '<table class="table"><thead><tr><th>'+esc(label(c,'date','Date'))+'</th>'+cols.map(k=>'<th>'+esc(label(c,k,METRICS[k][0]))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>{
-      const [date,time]=formatDate(r.end??r.start,zone);
-      return '<tr><td>'+esc(date)+(time?'<small>'+esc(time)+'</small>':'')+'</td>'+cols.map(k=>{const [v,u]=formatMetric(r,k,c);return '<td'+confidenceTitle(r,k)+'>'+esc(v)+(u?'<small>'+esc(u)+'</small>':'')+'</td>'}).join('')+'</tr>';
+    return '<table class="table"><thead><tr><th>'+esc(label(c,'date',T('Date')))+'</th>'+cols.map(k=>'<th>'+esc(label(c,k,T(METRICS[k][0])))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>{
+      const [date,time]=formatDate(r.end??r.start,hass?.config?.time_zone,localize.dateLocale(hass));
+      return '<tr><td>'+esc(date)+(time?'<small>'+esc(time)+'</small>':'')+'</td>'+cols.map(k=>{const [v,u]=formatMetric(r,k,c,hass);return '<td'+confidenceTitle(r,k,T)+'>'+esc(v)+(u?'<small>'+esc(u)+'</small>':'')+'</td>'}).join('')+'</tr>';
     }).join('')+'</tbody></table>';
   }
   class TripsCard extends HTMLElement{
@@ -1839,7 +2229,7 @@ const vehicleDiscovery = (() => {
       const missing=this.missing();if(missing.length){this.render();return;}
       if(this._loading||(!force&&Date.now()<this._nextFetch)){this.render();return;}
       const token=++this._generation,c=this._c,e={...this._e},h=this._hass,now=Date.now(),cutoff=now-c.history_days*DAY,ids=[...new Set(REQUIRED.map(k=>e[k]))];
-      this._loading=true;this._error=null;this._nextFetch=now+c.refresh_minutes*60000;this.render();
+      this._loading=true;this._error=null;this._errorDetail='';this._nextFetch=now+c.refresh_minutes*60000;this.render();
       try{
         // Small bounded batches for first load, incremental requests thereafter.
         const from=Math.max(cutoff,this._historyEnd?this._historyEnd-120000:cutoff);
@@ -1856,20 +2246,20 @@ const vehicleDiscovery = (() => {
         const computed=reconstruct(combined,e,c,cutoff,now);
         this._data=summaries(computed,this._c.recent_trip_count);this._meta=computed;
         this._error=REQUIRED.filter(k=>!(combined[e[k]]||[]).length).length?'One or more required sensors have no Recorder history.':null;
-      }catch(err){if(token===this._generation)this._error='Unable to read Recorder history. Check entity recording and access permissions. '+(err?.message||'');}
+      }catch(err){if(token===this._generation)this._error='Unable to read Recorder history. Check entity recording and access permissions.';if(token===this._generation)this._errorDetail=err?.message||'';}
       finally{if(token===this._generation){this._loading=false;this.render();}}
     }
     render(){
-      const c=this._c,d=this._data||{},missing=this.missing();
-      let html='<style>'+CSS+'</style><ha-card><div class="header"><div>'+(c.show_title===false?'':'<div class="title" role="heading" aria-level="2">'+esc(c.name||'Vehicle Trips')+'</div>')+'<div class="source">Recorded History · Estimated</div></div>'+'<button data-action="refresh" '+(this._loading||missing.length?'disabled':'')+' aria-label="Refresh history"><ha-icon icon="mdi:refresh"></ha-icon></button></div>';
-      if(missing.length)html+='<div class="notice warn">Select '+esc(missing.join(', '))+' in the card editor.</div>';
-      if(this._error)html+='<div class="notice warn">'+esc(this._error)+'</div>';
-      if(this._loading&&!d.trip)html+='<div class="notice">Loading Recorder history…</div>';
+      const c=this._c,d=this._data||{},missing=this.missing(),T=localize.translator(this._hass);
+      let html='<style>'+CSS+'</style><ha-card><div class="header"><div>'+(c.show_title===false?'':'<div class="title" role="heading" aria-level="2">'+esc(c.name||T('Vehicle Trips'))+'</div>')+'<div class="source">'+T('Recorded History · Estimated')+'</div></div>'+'<button data-action="refresh" '+(this._loading||missing.length?'disabled':'')+' aria-label="'+T('Refresh history')+'"><ha-icon icon="mdi:refresh"></ha-icon></button></div>';
+      if(missing.length)html+='<div class="notice warn">'+esc(T('Select {sensors} in the card editor.',{sensors:missing.map(k=>T(k)).join(', ')}))+'</div>';
+      if(this._error)html+='<div class="notice warn">'+esc((T(this._error)+' '+(this._errorDetail||'')).trim())+'</div>';
+      if(this._loading&&!d.trip)html+='<div class="notice">'+T('Loading Recorder history…')+'</div>';
       if(shown(c,'current')&&(hasValue(d.trip)||!missing.length)){
         const row=d.trip||{};
-        html+='<div class="hero"><div class="hero-top"><span class="section-title">'+esc(label(c,'current',row.active===true?'Current Trip':row.active===false?'Last Trip':TITLES.current))+'</span>'+(row.active===true?'<span class="chip active">In Progress</span>':row.active===false?'<span class="chip">Completed</span>':'')+'</div>'+grid(c,['distance','consumption','duration','avg_speed'],row)+'</div>';
+        html+='<div class="hero"><div class="hero-top"><span class="section-title">'+esc(label(c,'current',T(row.active===true?'Current Trip':row.active===false?'Last Trip':TITLES.current)))+'</span>'+(row.active===true?'<span class="chip active">'+T('In Progress')+'</span>':row.active===false?'<span class="chip">'+T('Completed')+'</span>':'')+'</div>'+grid(c,['distance','consumption','duration','avg_speed'],row,this._hass)+'</div>';
       }
-      if(shown(c,'recent'))html+='<div class="block"><h3>'+esc(label(c,'recent',TITLES.recent))+'</h3>'+table(c,d.recent||[],this._hass?.config?.time_zone)+'</div>';
+      if(shown(c,'recent'))html+='<div class="block"><h3>'+esc(label(c,'recent',T(TITLES.recent)))+'</h3>'+table(c,d.recent||[],this._hass)+'</div>';
       html+='</ha-card>';if(html!==this._html){this._html=html;this.shadowRoot.innerHTML=html;}
     }
   }
@@ -1917,12 +2307,13 @@ const vehicleDiscovery = (() => {
     fieldValue(key,c,resolved,read){
       if(key==='device')return resolved.device;
       if(key==='show_title')return c.show_title??true;
-      if(key==='name')return c.name??'Vehicle Trips';
+      if(key==='name')return c.name??localize.translator(this._h)('Vehicle Trips');
       if(key.startsWith('entity_'))return resolved.out[key.slice(7)];
       return read(c,key);
     }
     describeFields(fields,c,resolved){
-      return fields.map(field=>{
+      const T=localize.translator(this._h);
+      return fields.map(item=>localize.field(T,item)).map(field=>{
         if(!field.name.startsWith('entity_'))return field;
         const key=field.name.slice(7), id=resolved.out[key];
         const manual=Object.hasOwn(c.entities||{},key);
@@ -1930,10 +2321,11 @@ const vehicleDiscovery = (() => {
         const state=this._h.states?.[id]?.state;
         const unavailable=id&&(!state||state==='unavailable'||state==='unknown');
         const mode=manual?(id?'Manual':'Disabled'):'Auto';
-        return {...field,label:field.label+' · '+mode+(unavailable?' · Unavailable':'')};
+        return {...field,label:field.label+' · '+T(mode)+(unavailable?' · '+T('Unavailable'):'')};
       });
     }
     updateDiscovery(c,resolved){
+      const T=localize.translator(this._h);
       const overrides=REQUIRED.filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
@@ -1945,8 +2337,8 @@ const vehicleDiscovery = (() => {
       };
       const status=this.shadowRoot.querySelector('[data-discovery]');
       const missing=resolved.device&&!Object.values(this._h.entities||{}).some(e=>e.device_id===resolved.device&&!e.disabled_by);
-      const notice=resolved.multiple?'Multiple vehicles available. Choose a device for discovery.':missing?'Selected device unavailable.':'';
-      const manual=overrides.length?'Review manual mappings: '+overrides.join(', '):'';
+      const notice=resolved.multiple?T('Multiple vehicles available. Choose a device for discovery.'):missing?T('Selected device unavailable.'):'';
+      const manual=overrides.length?T('Review manual mappings: {sensors}',{sensors:overrides.join(', ')}):'';
       const message=[notice,manual].filter(Boolean).join(' ');
       if(status.textContent!==message)status.textContent=message;
       status.hidden=!status.textContent;
@@ -1961,7 +2353,8 @@ const vehicleDiscovery = (() => {
     }
     connectedCallback(){this.render();}
     init(){
-      this.shadowRoot.innerHTML='<style>:host{display:block}[data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px}summary{font-weight:600;cursor:pointer;min-height:24px}details[open] summary{margin-bottom:10px}p{font-size:13px;line-height:1.4;color:var(--secondary-text-color,#aaa)}</style><p>Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.</p><p data-discovery role="status"></p><button type="button" data-restore hidden>Restore Automatic Discovery</button><p data-scope hidden>Clears the listed sensor overrides on this card only.</p><ha-form data-section="main"></ha-form>'+sections.map(([k,title,open])=>'<details '+(open?'open':'')+'><summary>'+title+'</summary>'+(k==='inputs'?'<p>All five sensors and battery capacity are required. Select active charging status separately from cable connection.</p>':k==='reconstruction'?'<p>Recorder retention limits available data. Adjust active/inactive value lists if your integration uses different states.</p>':'')+'<ha-form data-section="'+k+'"></ha-form></details>').join('');
+      const T=localize.translator(this._h);
+      this.shadowRoot.innerHTML='<style>:host{display:block}[data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px}summary{font-weight:600;cursor:pointer;min-height:24px}details[open] summary{margin-bottom:10px}p{font-size:13px;line-height:1.4;color:var(--secondary-text-color,#aaa)}</style><p>'+T('Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.')+'</p><p data-discovery role="status"></p><button type="button" data-restore hidden>'+T('Restore Automatic Discovery')+'</button><p data-scope hidden>'+T('Clears the listed sensor overrides on this card only.')+'</p><ha-form data-section="main"></ha-form>'+sections.map(([k,title,open])=>'<details '+(open?'open':'')+'><summary>'+T(title)+'</summary>'+(k==='inputs'?'<p>'+T('All five sensors are required. Battery capacity adds consumption. Select active charging status separately from cable connection.')+'</p>':k==='reconstruction'?'<p>'+T('Recorder retention limits available data. Adjust active/inactive value lists if your integration uses different states.')+'</p>':'')+'<ha-form data-section="'+k+'"></ha-form></details>').join('');
       this._forms={};
       for(const f of this.shadowRoot.querySelectorAll('ha-form')){
         const k=f.dataset.section;this._forms[k]=f;f.schema=schema[k];f.computeLabel=x=>x.label||x.name;

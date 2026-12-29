@@ -633,3 +633,122 @@ test('all cards share one discovery table for ha-carlinko entities', () => {
   assert.deepEqual(Array.from(vehicles(entries, ['battery'])), ['demo']);
   assert.equal(resolve(hass, { entities: { soc: 'sensor.other' } }, { soc: 'battery' }).out.soc, 'sensor.other');
 });
+
+// Enough DOM to render cards and editors, with every text that lacks a translation recorded.
+function localizedRuntime() {
+  const { elements, context } = runtime();
+  const node = section => ({
+    section, dataset: { section }, style: {}, listeners: {}, append() {}, replaceChildren() {}, setAttribute() {},
+    addEventListener(type, listener) { this.listeners[type] = listener; },
+    querySelector: () => node(), querySelectorAll: () => []
+  });
+  context.HTMLElement = class {
+    attachShadow() {
+      const nodes = new Map();
+      this.shadowRoot = {
+        innerHTML: '', addEventListener() {},
+        querySelector: selector => {
+          if (selector === '.car' || selector === '.hero img') return null;
+          if (!nodes.has(selector)) nodes.set(selector, node());
+          return nodes.get(selector);
+        },
+        querySelectorAll() {
+          return this.forms ||= [...this.innerHTML.matchAll(/<ha-form data-section="(\w+)"/g)].map(match => node(match[1]));
+        }
+      };
+    }
+    dispatchEvent() {}
+  };
+  context.CustomEvent = class { constructor(type, init) { Object.assign(this, { type }, init); } };
+  context.setTimeout = () => 0;
+  context.clearTimeout = () => {};
+  context.document.createElement = tag => Object.assign(node(), { tag });
+  context.missing = new Set();
+  const lookup = 'entries && Object.hasOwn(entries, text) ? entries[text] : text';
+  assert.ok(bundle.includes(lookup));
+  runInContext(bundle.replace(lookup, 'entries && Object.hasOwn(entries, text) ? entries[text] : (entries && missing.add(text), text)'), context);
+  return { elements, context };
+}
+const spanish = { language: 'es-419', number_format: 'decimal_comma' };
+const localizedHass = (rows, locale = spanish) => {
+  const entities = {}, states = {};
+  for (const [key, state, unit_of_measurement] of rows) {
+    const domain = /^(door_|ignition|charging$|at_home)/.test(key) ? 'binary_sensor' : /^(window_|liftgate)/.test(key) ? 'cover' :
+      { lock: 'lock', ac: 'climate' }[key] || 'sensor';
+    const id = domain + '.' + key;
+    entities[id] = { device_id: 'demo', platform: 'carlinko', translation_key: key };
+    states[id] = { state, attributes: { unit_of_measurement } };
+  }
+  return { entities, states, locale, callApi: async () => [] };
+};
+const wheels = ['front_left', 'front_right', 'rear_left', 'rear_right'];
+const vehicleRows = (changes = {}) => Object.entries({
+  battery: ['80.4', '%'], battery_range: ['300', 'km'], consumption: ['14.7', 'kWh/100km'], speed: ['0', 'km/h'],
+  odometer: ['1000', 'km'], charging_status: ['idle'], charging: ['off'], ignition: ['off'], at_home: ['on'],
+  lock: ['locked'], liftgate: ['closed'], volt12: ['12.6', 'V'], last_reading: [new Date().toISOString()],
+  ...Object.fromEntries(wheels.flatMap(wheel => [
+    ['door_' + wheel, ['off']], ['window_' + wheel, ['closed']],
+    ['tyre_' + wheel + '_pressure', ['2.5', 'bar']], ['tyre_' + wheel + '_temperature', ['25', '°C']]
+  ])), ...changes
+}).filter(([, value]) => value).map(([key, value]) => [key, ...value]);
+
+test('cards follow the user language, number format and custom titles', () => {
+  const { elements, context } = localizedRuntime();
+  const draw = (index, config, rows, locale) => {
+    const card = new (elements.get(names[index]))();
+    card.setConfig(config);
+    card.hass = localizedHass(rows, locale);
+    return { card, html: () => card.shadowRoot.innerHTML };
+  };
+  const vehicle = draw(0, { show_title: true, battery_kwh: 60, show_energy: true }, vehicleRows());
+  for (const text of ['Resumen del vehículo', 'Estacionado · En casa', '80% de batería', '80,4% de batería', '14,7', 'Quedan 48,2 kWh'])
+    assert.ok(vehicle.html().includes(text), text);
+  vehicle.card.hass = { ...vehicle.card._hass, locale: { language: 'en' } };
+  assert.ok(vehicle.html().includes('Parked · Home') && vehicle.html().includes('14.7'));
+
+  const condition = draw(1, {}, vehicleRows({ door_front_left: ['on'], door_rear_left: ['on'], lock: ['unlocked'] }));
+  for (const text of ['Estado del vehículo', '2 puertas abiertas', 'Ventanas cerradas', 'Desbloqueado', '12,6 V', 'Puerta trasera izquierda abierta', 'Última lectura hace'])
+    assert.ok(condition.html().includes(text), text);
+  const named = draw(1, { name: 'Mi auto' }, vehicleRows());
+  assert.ok(named.html().includes('Mi auto') && !named.html().includes('Estado del vehículo'));
+
+  const trips = draw(2, { labels: { distance: 'Km' } }, vehicleRows());
+  for (const text of ['Viajes del vehículo', 'Viajes recientes', '>Km<', 'No hay viajes completados.']) assert.ok(trips.html().includes(text), text);
+  const untranslated = draw(1, {}, vehicleRows(), { language: 'de', number_format: 'language' });
+  assert.ok(untranslated.html().includes('Vehicle Condition') && untranslated.html().includes('12,6 V'));
+  assert.deepEqual([...context.missing], []);
+});
+test('every card state and editor field has a Spanish translation', async () => {
+  const { elements, context } = localizedRuntime();
+  const unknown = ['unknown'];
+  const charging = { charging: ['on'], charging_status: ['charging'], charging_connector: ['dc_fast'], charge_power: ['50', 'kW'], charging_remaining: ['1', 'h'] };
+  const scenarios = [{}, charging, { speed: ['40', 'km/h'] }, { ignition: ['on'] }, { at_home: ['off'] }, { at_home: unknown },
+    { charging_connector: ['ac_slow'], charging_status: ['charge_complete'] }, { charging_connector: ['ac_slow'] },
+    { charging_connector: ['ac_slow'], charging: unknown, charging_status: unknown }, { charging: unknown, charging_status: unknown },
+    { battery: unknown }, { battery: null }, { last_reading: unknown }, { last_reading: ['2020-01-01T00:00:00Z'] },
+    { lock: ['unlocked'], liftgate: ['open'], ac: ['cool'], door_front_left: ['on'], window_front_left: ['open'], window_rear_left: ['open'] },
+    { lock: unknown, liftgate: unknown, ac: ['off'], volt12: unknown, door_front_left: unknown, window_front_left: unknown },
+    ...['normal', 'insufficient', 'incompatible', 'under_inflated', 'unknown'].map(state =>
+      Object.fromEntries(wheels.flatMap(wheel => [['tyre_' + wheel + '_pressure', null], ['tyre_' + wheel + '_state', [state]]])))];
+  for (const changes of scenarios) {
+    for (const [index, config] of [[0, { show_title: true, show_diagnostics: true, stale_after_minutes: 5 }], [1, { show_location: true, stale_after_minutes: 5 }], [2, {}]]) {
+      const card = new (elements.get(names[index]))();
+      card.setConfig(config);
+      card.hass = localizedHass(vehicleRows(changes));
+      await new Promise(resolve => setImmediate(resolve));
+      card.render?.();
+      // A placeholder that reaches the page means a value was not passed.
+      assert.doesNotMatch(card.shadowRoot.innerHTML.replace(/<style>[\s\S]*?<\/style>/g, ''), /\{\w+\}/);
+    }
+  }
+  const configs = [{}, { range_method: 'external', charger_power: 'sensor.wall', volts: 'sensor.volts', location: 'sensor.place' }, { range_method: 'fixed' },
+    { vehicle_model: 'jaecoo_j5_ev', vehicle_colour: 'custom', entities: { battery: 'sensor.gone', soc: 'sensor.gone', lock: null } }];
+  for (const name of names) for (const config of configs) {
+    const editor = new (elements.get(name + '-editor'))();
+    editor.setConfig(config);
+    editor.hass = localizedHass(vehicleRows());
+    assert.ok(editor.shadowRoot.forms.every(form => form.schema.length), name);
+  }
+  // Units and model names stay as they are.
+  assert.deepEqual([...context.missing].sort(), ['Chery Q EV', 'Jaecoo J5 EV', 'bar', 'kPa', 'km', 'km/h', 'mph', 'psi', '°C', '°F'].sort());
+});

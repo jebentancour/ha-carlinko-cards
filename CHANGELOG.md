@@ -4,6 +4,7 @@
 
 ### Added
 
+- Spanish translation of the cards and their editors, following the language and number format of the Home Assistant user.
 - Optional `unknown_location_scene` on the Vehicle Card shows the home or away artwork when the location is unknown.
 - The Condition Card shows a status per wheel for cars with indirect tyre monitoring.
 

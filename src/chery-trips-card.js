@@ -234,11 +234,11 @@
     const rows=data.trips;
     return {trip:data.active||rows.at(-1)||{},recent:[...rows].reverse().slice(0,clamp(Math.floor(num(count)??5),1,30))};
   }
-  function formatDate(t,zone){
+  function formatDate(t,zone,locale='en-GB'){
     if(!Number.isFinite(t))return ['–',''];
     try{
       const date=new Date(t),opts=zone?{timeZone:zone}:{};
-      return [new Intl.DateTimeFormat('en-GB',{...opts,day:'2-digit',month:'short',year:'2-digit'}).format(date),new Intl.DateTimeFormat('en-GB',{...opts,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date)];
+      return [new Intl.DateTimeFormat(locale,{...opts,day:'2-digit',month:'short',year:'2-digit'}).format(date),new Intl.DateTimeFormat(locale,{...opts,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date)];
     }catch{return [new Date(t).toISOString().slice(0,10),new Date(t).toISOString().slice(11,16)]}
   }
   function format(v,type,c){
@@ -267,25 +267,27 @@
   const shown=(c,k)=>c.display?.[k]!==false;
   const label=(c,k,f)=>c.labels?.[k]||f;
   const hasValue=r=>r&&Object.keys(METRICS).some(k=>nonnegative(r[k]));
-  function formatMetric(row,k,c){
+  function formatMetric(row,k,c,hass){
     const [v,u]=format(row?.[k],METRICS[k][1],c);
-    return [u&&row?.confidence?.[k]==='reduced'?'~'+v:v,u];
+    const shown=localize.number(hass,v);
+    return [u&&row?.confidence?.[k]==='reduced'?'~'+shown:shown,u];
   }
-  function confidenceTitle(row,k){
+  function confidenceTitle(row,k,T){
     const status=row?.confidence?.[k];
-    return status==='reduced'?' title="Reduced timing or speed confidence"':status==='insufficient'?' title="Insufficient reliable data"':'';
+    return status==='reduced'?' title="'+T('Reduced timing or speed confidence')+'"':status==='insufficient'?' title="'+T('Insufficient reliable data')+'"':'';
   }
-  function tile(c,k,row){
-    const [title]=METRICS[k];const [v,u]=formatMetric(row,k,c);
-    return '<div class="tile"><div class="label">'+esc(label(c,k,title))+'</div><div class="value"'+confidenceTitle(row,k)+'>'+esc(v)+'</div><div class="unit">'+esc(u)+'</div></div>';
+  function tile(c,k,row,hass){
+    const T=localize.translator(hass),[title]=METRICS[k];const [v,u]=formatMetric(row,k,c,hass);
+    return '<div class="tile"><div class="label">'+esc(label(c,k,T(title)))+'</div><div class="value"'+confidenceTitle(row,k,T)+'>'+esc(v)+'</div><div class="unit">'+esc(u)+'</div></div>';
   }
-  function grid(c,keys,row){return '<div class="grid">'+keys.map(k=>tile(c,k,row)).join('')+'</div>';}
-  function table(c,rows,zone){
-    if(!rows.length)return '<div class="empty">No completed trips available.</div>';
+  function grid(c,keys,row,hass){return '<div class="grid">'+keys.map(k=>tile(c,k,row,hass)).join('')+'</div>';}
+  function table(c,rows,hass){
+    const T=localize.translator(hass);
+    if(!rows.length)return '<div class="empty">'+T('No completed trips available.')+'</div>';
     const cols=['distance','consumption','avg_speed'];
-    return '<table class="table"><thead><tr><th>'+esc(label(c,'date','Date'))+'</th>'+cols.map(k=>'<th>'+esc(label(c,k,METRICS[k][0]))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>{
-      const [date,time]=formatDate(r.end??r.start,zone);
-      return '<tr><td>'+esc(date)+(time?'<small>'+esc(time)+'</small>':'')+'</td>'+cols.map(k=>{const [v,u]=formatMetric(r,k,c);return '<td'+confidenceTitle(r,k)+'>'+esc(v)+(u?'<small>'+esc(u)+'</small>':'')+'</td>'}).join('')+'</tr>';
+    return '<table class="table"><thead><tr><th>'+esc(label(c,'date',T('Date')))+'</th>'+cols.map(k=>'<th>'+esc(label(c,k,T(METRICS[k][0])))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>{
+      const [date,time]=formatDate(r.end??r.start,hass?.config?.time_zone,localize.dateLocale(hass));
+      return '<tr><td>'+esc(date)+(time?'<small>'+esc(time)+'</small>':'')+'</td>'+cols.map(k=>{const [v,u]=formatMetric(r,k,c,hass);return '<td'+confidenceTitle(r,k,T)+'>'+esc(v)+(u?'<small>'+esc(u)+'</small>':'')+'</td>'}).join('')+'</tr>';
     }).join('')+'</tbody></table>';
   }
   class TripsCard extends HTMLElement{
@@ -324,7 +326,7 @@
       const missing=this.missing();if(missing.length){this.render();return;}
       if(this._loading||(!force&&Date.now()<this._nextFetch)){this.render();return;}
       const token=++this._generation,c=this._c,e={...this._e},h=this._hass,now=Date.now(),cutoff=now-c.history_days*DAY,ids=[...new Set(REQUIRED.map(k=>e[k]))];
-      this._loading=true;this._error=null;this._nextFetch=now+c.refresh_minutes*60000;this.render();
+      this._loading=true;this._error=null;this._errorDetail='';this._nextFetch=now+c.refresh_minutes*60000;this.render();
       try{
         // Small bounded batches for first load, incremental requests thereafter.
         const from=Math.max(cutoff,this._historyEnd?this._historyEnd-120000:cutoff);
@@ -341,20 +343,20 @@
         const computed=reconstruct(combined,e,c,cutoff,now);
         this._data=summaries(computed,this._c.recent_trip_count);this._meta=computed;
         this._error=REQUIRED.filter(k=>!(combined[e[k]]||[]).length).length?'One or more required sensors have no Recorder history.':null;
-      }catch(err){if(token===this._generation)this._error='Unable to read Recorder history. Check entity recording and access permissions. '+(err?.message||'');}
+      }catch(err){if(token===this._generation)this._error='Unable to read Recorder history. Check entity recording and access permissions.';if(token===this._generation)this._errorDetail=err?.message||'';}
       finally{if(token===this._generation){this._loading=false;this.render();}}
     }
     render(){
-      const c=this._c,d=this._data||{},missing=this.missing();
-      let html='<style>'+CSS+'</style><ha-card><div class="header"><div>'+(c.show_title===false?'':'<div class="title" role="heading" aria-level="2">'+esc(c.name||'Vehicle Trips')+'</div>')+'<div class="source">Recorded History · Estimated</div></div>'+'<button data-action="refresh" '+(this._loading||missing.length?'disabled':'')+' aria-label="Refresh history"><ha-icon icon="mdi:refresh"></ha-icon></button></div>';
-      if(missing.length)html+='<div class="notice warn">Select '+esc(missing.join(', '))+' in the card editor.</div>';
-      if(this._error)html+='<div class="notice warn">'+esc(this._error)+'</div>';
-      if(this._loading&&!d.trip)html+='<div class="notice">Loading Recorder history…</div>';
+      const c=this._c,d=this._data||{},missing=this.missing(),T=localize.translator(this._hass);
+      let html='<style>'+CSS+'</style><ha-card><div class="header"><div>'+(c.show_title===false?'':'<div class="title" role="heading" aria-level="2">'+esc(c.name||T('Vehicle Trips'))+'</div>')+'<div class="source">'+T('Recorded History · Estimated')+'</div></div>'+'<button data-action="refresh" '+(this._loading||missing.length?'disabled':'')+' aria-label="'+T('Refresh history')+'"><ha-icon icon="mdi:refresh"></ha-icon></button></div>';
+      if(missing.length)html+='<div class="notice warn">'+esc(T('Select {sensors} in the card editor.',{sensors:missing.map(k=>T(k)).join(', ')}))+'</div>';
+      if(this._error)html+='<div class="notice warn">'+esc((T(this._error)+' '+(this._errorDetail||'')).trim())+'</div>';
+      if(this._loading&&!d.trip)html+='<div class="notice">'+T('Loading Recorder history…')+'</div>';
       if(shown(c,'current')&&(hasValue(d.trip)||!missing.length)){
         const row=d.trip||{};
-        html+='<div class="hero"><div class="hero-top"><span class="section-title">'+esc(label(c,'current',row.active===true?'Current Trip':row.active===false?'Last Trip':TITLES.current))+'</span>'+(row.active===true?'<span class="chip active">In Progress</span>':row.active===false?'<span class="chip">Completed</span>':'')+'</div>'+grid(c,['distance','consumption','duration','avg_speed'],row)+'</div>';
+        html+='<div class="hero"><div class="hero-top"><span class="section-title">'+esc(label(c,'current',T(row.active===true?'Current Trip':row.active===false?'Last Trip':TITLES.current)))+'</span>'+(row.active===true?'<span class="chip active">'+T('In Progress')+'</span>':row.active===false?'<span class="chip">'+T('Completed')+'</span>':'')+'</div>'+grid(c,['distance','consumption','duration','avg_speed'],row,this._hass)+'</div>';
       }
-      if(shown(c,'recent'))html+='<div class="block"><h3>'+esc(label(c,'recent',TITLES.recent))+'</h3>'+table(c,d.recent||[],this._hass?.config?.time_zone)+'</div>';
+      if(shown(c,'recent'))html+='<div class="block"><h3>'+esc(label(c,'recent',T(TITLES.recent)))+'</h3>'+table(c,d.recent||[],this._hass)+'</div>';
       html+='</ha-card>';if(html!==this._html){this._html=html;this.shadowRoot.innerHTML=html;}
     }
   }
@@ -402,12 +404,13 @@
     fieldValue(key,c,resolved,read){
       if(key==='device')return resolved.device;
       if(key==='show_title')return c.show_title??true;
-      if(key==='name')return c.name??'Vehicle Trips';
+      if(key==='name')return c.name??localize.translator(this._h)('Vehicle Trips');
       if(key.startsWith('entity_'))return resolved.out[key.slice(7)];
       return read(c,key);
     }
     describeFields(fields,c,resolved){
-      return fields.map(field=>{
+      const T=localize.translator(this._h);
+      return fields.map(item=>localize.field(T,item)).map(field=>{
         if(!field.name.startsWith('entity_'))return field;
         const key=field.name.slice(7), id=resolved.out[key];
         const manual=Object.hasOwn(c.entities||{},key);
@@ -415,10 +418,11 @@
         const state=this._h.states?.[id]?.state;
         const unavailable=id&&(!state||state==='unavailable'||state==='unknown');
         const mode=manual?(id?'Manual':'Disabled'):'Auto';
-        return {...field,label:field.label+' · '+mode+(unavailable?' · Unavailable':'')};
+        return {...field,label:field.label+' · '+T(mode)+(unavailable?' · '+T('Unavailable'):'')};
       });
     }
     updateDiscovery(c,resolved){
+      const T=localize.translator(this._h);
       const overrides=REQUIRED.filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
@@ -430,8 +434,8 @@
       };
       const status=this.shadowRoot.querySelector('[data-discovery]');
       const missing=resolved.device&&!Object.values(this._h.entities||{}).some(e=>e.device_id===resolved.device&&!e.disabled_by);
-      const notice=resolved.multiple?'Multiple vehicles available. Choose a device for discovery.':missing?'Selected device unavailable.':'';
-      const manual=overrides.length?'Review manual mappings: '+overrides.join(', '):'';
+      const notice=resolved.multiple?T('Multiple vehicles available. Choose a device for discovery.'):missing?T('Selected device unavailable.'):'';
+      const manual=overrides.length?T('Review manual mappings: {sensors}',{sensors:overrides.join(', ')}):'';
       const message=[notice,manual].filter(Boolean).join(' ');
       if(status.textContent!==message)status.textContent=message;
       status.hidden=!status.textContent;
@@ -446,7 +450,8 @@
     }
     connectedCallback(){this.render();}
     init(){
-      this.shadowRoot.innerHTML='<style>:host{display:block}[data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px}summary{font-weight:600;cursor:pointer;min-height:24px}details[open] summary{margin-bottom:10px}p{font-size:13px;line-height:1.4;color:var(--secondary-text-color,#aaa)}</style><p>Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.</p><p data-discovery role="status"></p><button type="button" data-restore hidden>Restore Automatic Discovery</button><p data-scope hidden>Clears the listed sensor overrides on this card only.</p><ha-form data-section="main"></ha-form>'+sections.map(([k,title,open])=>'<details '+(open?'open':'')+'><summary>'+title+'</summary>'+(k==='inputs'?'<p>All five sensors and battery capacity are required. Select active charging status separately from cable connection.</p>':k==='reconstruction'?'<p>Recorder retention limits available data. Adjust active/inactive value lists if your integration uses different states.</p>':'')+'<ha-form data-section="'+k+'"></ha-form></details>').join('');
+      const T=localize.translator(this._h);
+      this.shadowRoot.innerHTML='<style>:host{display:block}[data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px}summary{font-weight:600;cursor:pointer;min-height:24px}details[open] summary{margin-bottom:10px}p{font-size:13px;line-height:1.4;color:var(--secondary-text-color,#aaa)}</style><p>'+T('Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.')+'</p><p data-discovery role="status"></p><button type="button" data-restore hidden>'+T('Restore Automatic Discovery')+'</button><p data-scope hidden>'+T('Clears the listed sensor overrides on this card only.')+'</p><ha-form data-section="main"></ha-form>'+sections.map(([k,title,open])=>'<details '+(open?'open':'')+'><summary>'+T(title)+'</summary>'+(k==='inputs'?'<p>'+T('All five sensors are required. Battery capacity adds consumption. Select active charging status separately from cable connection.')+'</p>':k==='reconstruction'?'<p>'+T('Recorder retention limits available data. Adjust active/inactive value lists if your integration uses different states.')+'</p>':'')+'<ha-form data-section="'+k+'"></ha-form></details>').join('');
       this._forms={};
       for(const f of this.shadowRoot.querySelectorAll('ha-form')){
         const k=f.dataset.section;this._forms[k]=f;f.schema=schema[k];f.computeLabel=x=>x.label||x.name;

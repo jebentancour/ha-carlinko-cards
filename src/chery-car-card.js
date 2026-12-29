@@ -75,7 +75,7 @@
     set hass(h){
       this._hass=h;
       if(!this._all || this._ents!==h.entities){this._ents=h.entities;this.find();}
-      const sig=JSON.stringify([this._e,this._doors,this._windows,this._all.map(id=>{let s=h.states[id];return s?[s.state,s.attributes?.unit_of_measurement,s.attributes?.friendly_name,s.attributes?.hvac_action]:null;}),h.themes?.darkMode,Math.floor(Date.now()/60000)]);
+      const sig=JSON.stringify([localize.signature(h),this._e,this._doors,this._windows,this._all.map(id=>{let s=h.states[id];return s?[s.state,s.attributes?.unit_of_measurement,s.attributes?.friendly_name,s.attributes?.hvac_action]:null;}),h.themes?.darkMode,Math.floor(Date.now()/60000)]);
       if(sig===this._sig)return;
       this._sig=sig;this.draw();
     }
@@ -135,11 +135,11 @@
       if(Array.isArray(this._c.consumption_tiles))return this._consumptionTiles;
       const legacy=this._tiles.filter(t=>this.isConsumptionTile(t));
       const id=this._e.consumption;
-      return id&&!legacy.some(t=>t.entity===id)?[{entity:id,name:this._c.consumption_label||'Primary',decimals:1},...legacy]:legacy;
+      return id&&!legacy.some(t=>t.entity===id)?[{entity:id,name:this._c.consumption_label||localize.translator(this._hass)('Primary'),decimals:1},...legacy]:legacy;
     }
     tileHtml(x,consumption=false){
       const st=this.state(x.entity),v=num(st?.state),dec=Number.isInteger(x.decimals)?Math.max(0,Math.min(6,x.decimals)):consumption?1:null;
-      const val=BAD.has(norm(st?.state))?'–':v!==null&&dec!==null?v.toFixed(dec):st.state;
+      const val=BAD.has(norm(st?.state))?'–':v!==null&&dec!==null?localize.number(this._hass,v.toFixed(dec)):v!==null?localize.number(this._hass,st.state):st.state;
       const rawUnit=x.unit??st?.attributes?.unit_of_measurement??'';
       const unit=String(rawUnit).replace(/kwh\s*\/\s*100\s*(km|mi)/i,'kWh/100 $1');
       const label=x.name||st?.attributes?.friendly_name||x.entity;
@@ -148,9 +148,9 @@
     isOpen(id){return ['on','open','opening','unlocked'].includes(norm(this.s(id)));}
     clock(h){const l=this._hass.locale||{},tz=l.time_zone==='server'?this._hass.config?.time_zone:undefined;return new Date(Date.now()+h*36e5).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:tz});}
     draw(){
-      const E=this._e,C=this._c;
-      const cardHeading=C.show_title===true?`<div class="title" role="heading" aria-level="2">${esc(C.name||'Vehicle Overview')}</div>`:'';
-      if(!E.battery){this._h=null;this.shadowRoot.innerHTML='<style>'+CSS+'</style><ha-card>'+cardHeading+'<div style="padding:16px">'+(this._multiple?'Multiple cars found. Select a vehicle device.':'No car found. Select a device or manually configure entities.battery.')+'</div></ha-card>';return;}
+      const E=this._e,C=this._c,T=localize.translator(this._hass),N=v=>localize.number(this._hass,v);
+      const cardHeading=C.show_title===true?`<div class="title" role="heading" aria-level="2">${esc(C.name||T('Vehicle Overview'))}</div>`:'';
+      if(!E.battery){this._h=null;this.shadowRoot.innerHTML='<style>'+CSS+'</style><ha-card>'+cardHeading+'<div style="padding:16px">'+T(this._multiple?'Multiple cars found. Select a vehicle device.':'No car found. Select a device or manually configure entities.battery.')+'</div></ha-card>';return;}
       const rawPct=this.n('battery'),pct=rawPct!==null&&rawPct>=0&&rawPct<=100?rawPct:null;
       const location=this.location(),connector=this.connector();
       const vehiclePower=this.read('charge_power','power'),wallPower=this.read('charger_power','power');
@@ -200,8 +200,8 @@
       const into=kw!==null?(powerKind==='Wall power'?kw*eff:kw):null;
       const gain=into!==null&&cons!==null?into*100/cons:into!==null&&pos(energy)&&km!==null?into*km/energy:null;
       const volts=this.n('volts'),amps=powerKind==='Wall power'?(this.n('amps')??(volts>90&&C.derive_amps===true?kw*1000/volts:null)):null;
-      const head=isCharging?'Charging'+(connector?' · '+connector.toUpperCase():''):driving?'On the Road':complete?'Charge Complete · Plugged In':connected?(charging===false?'Plugged In · Not Charging':'Plugged In · Charging Status Unknown'):charging===null?'Charging Status Unknown':ready?'Ready · Stationary':pct===null?'Battery Unavailable':'Parked';
-      const locLabel=location==='home'?'Home':location==='away'?'Away':'Location Unknown';
+      const head=isCharging?T('Charging')+(connector?' · '+T(connector.toUpperCase()):''):T(driving?'On the Road':complete?'Charge Complete · Plugged In':connected?(charging===false?'Plugged In · Not Charging':'Plugged In · Charging Status Unknown'):charging===null?'Charging Status Unknown':ready?'Ready · Stationary':pct===null?'Battery Unavailable':'Parked');
+      const locLabel=T(location==='home'?'Home':location==='away'?'Away':'Location Unknown');
       // Optional artwork choice only. The reported location and charger scope stay unknown.
       const place=location==='unknown'&&['home','away'].includes(C.unknown_location_scene)?C.unknown_location_scene:location;
       const scenario=connected?(connector==='dc'?'fast':connector==='ac'&&place==='home'?'plug':connector==='ac'&&place==='away'?'public-ac':null):driving?'road':charging===false?(place==='home'?'car':place==='away'?'town':null):null;
@@ -212,41 +212,41 @@
       const builtIn=vehiclePacks.sideImage(pack,scenario,{driving,location:place,lighting:night?'night':'day'});
       const img=C.show_image===false?null:safeLocal||(C.image_pack!=='none'?builtIn?.src:null);
       const dot=isCharging?'#22b455':driving?'#3d94f2':complete?'#22b455':connected?(charging===false?'#ffab40':'#aab6c4'):charging===null?'#aab6c4':ready?'#2dd4bf':pct===null?'#ebae57':'#aab6c4';
-      const screen=kw===null||C.show_charging===false?'':`<div class="mt ${connector==='dc'?'far':''}" data-e="${esc(powerId)}" tabindex="0" role="button"><b>${kw>=10?Math.round(kw):kw.toFixed(1)}<small> kW</small></b><span>${esc({'Wall power':'Wall Power','Vehicle power':'Vehicle Power','Estimated battery power':'Estimated Battery Power'}[powerKind]||powerKind)}</span>${amps!==null?`<span>${Math.round(amps)} A${volts>90?' at '+Math.round(volts)+' V':''}</span>`:''}</div>`;
+      const screen=kw===null||C.show_charging===false?'':`<div class="mt ${connector==='dc'?'far':''}" data-e="${esc(powerId)}" tabindex="0" role="button"><b>${kw>=10?Math.round(kw):N(kw.toFixed(1))}<small> kW</small></b><span>${esc(T({'Wall power':'Wall Power','Vehicle power':'Vehicle Power','Estimated battery power':'Estimated Battery Power'}[powerKind]||powerKind))}</span>${amps!==null?`<span>${volts>90?T('{current} A at {voltage} V',{current:Math.round(amps),voltage:Math.round(volts)}):Math.round(amps)+' A'}</span>`:''}</div>`;
       const charged=this.read('charged','energy');
       const label=(key,def)=>typeof C.labels?.[key]==='string'&&C.labels[key].trim()?C.labels[key]:def;
       const cells=isCharging?[
-        gain!==null&&gain>0?{value:'+'+d(gain),label:label('charging_gain','Range Added'),unit:distUnit+'/h (Est.)',entity:rangeId}:null,
-        charged!==null&&charged>=0&&meterAllowed?{value:'+'+charged.toFixed(1),label:label('charged','Energy Charged'),unit:'kWh',entity:E.charged}:null,
-        t?{value:this.clock(t),label:label('charge_complete','Ready at'),unit:'Estimated',entity:E.charge_remaining}:null
+        gain!==null&&gain>0?{value:'+'+d(gain),label:label('charging_gain',T('Range Added')),unit:T('{unit}/h (Est.)',{unit:distUnit}),entity:rangeId}:null,
+        charged!==null&&charged>=0&&meterAllowed?{value:'+'+N(charged.toFixed(1)),label:label('charged',T('Energy Charged')),unit:'kWh',entity:E.charged}:null,
+        t?{value:this.clock(t),label:label('charge_complete',T('Ready at')),unit:T('Estimated'),entity:E.charge_remaining}:null
       ].filter(Boolean):[];
       const chip=(id,label,icon)=>`<span class="chip" data-e="${esc(id)}" tabindex="0" role="button"><ha-icon icon="${icon}"></ha-icon>${label}</span>`;
       const chips=[],door=this._doors.find(x=>this.isOpen(x)),win=this._windows.find(x=>this.isOpen(x));
-      if(door)chips.push(chip(door,'Door Open','mdi:car-door'));
-      if(win)chips.push(chip(win,'Window Open','mdi:car-door'));
-      if(this.isOpen(E.boot))chips.push(chip(E.boot,'Boot Open','mdi:car-back'));
-      if(this.isOpen(E.lock))chips.push(chip(E.lock,'Unlocked','mdi:lock-open-variant'));
-      if(this.ok('air_con')&&!['off','idle','on_hold'].includes(norm(this.value('air_con')))&&norm(this.state(E.air_con)?.attributes?.hvac_action)!=='idle')chips.push(chip(E.air_con,'Climate On','mdi:fan'));
+      if(door)chips.push(chip(door,T('Door Open'),'mdi:car-door'));
+      if(win)chips.push(chip(win,T('Window Open'),'mdi:car-door'));
+      if(this.isOpen(E.boot))chips.push(chip(E.boot,T('Boot Open'),'mdi:car-back'));
+      if(this.isOpen(E.lock))chips.push(chip(E.lock,T('Unlocked'),'mdi:lock-open-variant'));
+      if(this.ok('air_con')&&!['off','idle','on_hold'].includes(norm(this.value('air_con')))&&norm(this.state(E.air_con)?.attributes?.hvac_action)!=='idle')chips.push(chip(E.air_con,T('Climate On'),'mdi:fan'));
       const consumptionSpecs=this.consumptionSpecs();
       const consumptionIds=new Set(consumptionSpecs.map(x=>x.entity));
       const tileHtml=this._tiles.filter(x=>!this.isConsumptionTile(x)&&!consumptionIds.has(x.entity)).map(x=>this.tileHtml(x));
       const consumptionHtml=C.show_consumption!==false?consumptionSpecs.map(x=>this.tileHtml(x,true)):[];
-      const heading=C.consumption_heading===undefined?'Consumption':C.consumption_heading;
+      const heading=C.consumption_heading===undefined?T('Consumption'):C.consumption_heading;
       const date=Date.parse(this.value('last_reading')),age=Number.isFinite(date)?Math.max(0,(Date.now()-date)/1000):null;
       const stale=pos(num(C.stale_after_minutes))&&age!==null&&age>num(C.stale_after_minutes)*60;
       const diag=C.show_diagnostics===true||stale;
-      const status=diag?`<div class="soft diag">${stale?'Data May Be Stale · ':''}${age!==null?'Last Reading '+(age<60?Math.floor(age)+' s':Math.floor(age/60)+' min')+' Ago': 'Last Reading Unknown'}</div>`:'';
+      const status=diag?`<div class="soft diag">${stale?T('Data May Be Stale')+' · ':''}${age===null?T('Last Reading Unknown'):age<60?T('Last Reading {count} s Ago',{count:Math.floor(age)}):T('Last Reading {count} min Ago',{count:Math.floor(age/60)})}</div>`:'';
       const hex=img&&!safeLocal?paintHex(C):null;
       const html=`<style>${CSS}</style><ha-card class="${this._hass.themes?.darkMode?'dark':''}">
         ${cardHeading}
         <div class="hero ${img?'':'plain'}" data-e="${esc(E.battery)}" tabindex="0" role="button">${img?`<img data-paint="${hex||''}" src="${esc(img)}" alt="">`:''}<div class="st"><i class="${isCharging?'pulse':''}" style="background:${dot}"></i>${esc(head)} · ${esc(locLabel)}</div>${screen}</div>
         ${C.show_charging!==false&&cells.length?`<div class="fg tiles charging-tiles">${cells.map(x=>`<div class="tile" data-e="${esc(x.entity)}" tabindex="0" role="button" aria-label="${esc(x.label+' '+x.value+' '+x.unit)}"><span class="soft tile-label">${esc(x.label)}</span><b class="tile-value">${esc(x.value)}</b><span class="soft tile-unit">${esc(x.unit)}</span></div>`).join('')}</div>`:''}
-        <div class="nums"><div class="big" data-e="${esc(rangeId||E.battery)}" tabindex="0" role="button">${d(km)}<small>${distUnit}</small></div><div class="rng"><b>${pct===null?'Battery Unavailable':Math.round(pct)+'% Battery'}</b><span class="soft">${esc(source)}${C.show_oem_range!==false&&rangeId!==E.range&&oem!==null?' · Vehicle '+d(oem)+' '+distUnit:''}</span>${C.show_energy===true&&energy!==null?`<span class="soft">${energy.toFixed(1)} kWh Remaining</span>`:''}</div></div>
-        <div class="bar" aria-label="${pct===null?'Battery Unavailable':pct+'% Battery'}"><i class="${isCharging?'chg':''}" style="width:${pct??0}%;background-color:${pct!==null&&pct<12?'#eb5757':'#c9b98f'}"></i></div>
+        <div class="nums"><div class="big" data-e="${esc(rangeId||E.battery)}" tabindex="0" role="button">${d(km)}<small>${distUnit}</small></div><div class="rng"><b>${pct===null?T('Battery Unavailable'):T('{percent}% Battery',{percent:Math.round(pct)})}</b><span class="soft">${esc(T(source))}${C.show_oem_range!==false&&rangeId!==E.range&&oem!==null?' · '+T('Vehicle {range}',{range:d(oem)+' '+distUnit}):''}</span>${C.show_energy===true&&energy!==null?`<span class="soft">${T('{energy} kWh Remaining',{energy:N(energy.toFixed(1))})}</span>`:''}</div></div>
+        <div class="bar" aria-label="${pct===null?T('Battery Unavailable'):T('{percent}% Battery',{percent:N(pct)})}"><i class="${isCharging?'chg':''}" style="width:${pct??0}%;background-color:${pct!==null&&pct<12?'#eb5757':'#c9b98f'}"></i></div>
         ${C.show_tiles!==false&&consumptionHtml.length?`<div class="consumption-block">${heading?`<div class="tile-heading">${esc(heading)}</div>`:''}<div class="tiles consumption-tiles">${consumptionHtml.join('')}</div></div>`:''}
         ${C.show_tiles!==false&&tileHtml.length?`<div class="tiles">${tileHtml.join('')}</div>`:''}
         ${this.ok('message')?`<div class="msg">${esc(this.value('message'))}</div>`:''}${C.show_condition!==false&&chips.length?`<div class="chips">${chips.join('')}</div>`:''}
-        ${C.show_controls!==false&&this.binary('toggle')!==null?`<button data-toggle="${esc(E.toggle)}" role="switch" aria-checked="${this.binary('toggle')}">${esc(C.toggle_name||this.state(E.toggle)?.attributes?.friendly_name||'Switch')}<i></i></button>`:''}
+        ${C.show_controls!==false&&this.binary('toggle')!==null?`<button data-toggle="${esc(E.toggle)}" role="switch" aria-checked="${this.binary('toggle')}">${esc(C.toggle_name||this.state(E.toggle)?.attributes?.friendly_name||T('Switch'))}<i></i></button>`:''}
         ${status}</ha-card>`;
       if(html!==this._h){this._h=html;this.shadowRoot.innerHTML=html;this.applyPaint(pack,builtIn,pic,hex,night);}
     }
@@ -440,23 +440,25 @@
     fieldValue(key,c,resolved,read){
       if(key==='device')return resolved.device;
       if(key==='show_title')return c.show_title??false;
-      if(key==='name')return c.name??'Vehicle Overview';
+      if(key==='name')return c.name??localize.translator(this._hass)('Vehicle Overview');
       if(key==='entity_doors'||key==='entity_windows')return resolved.out[key.slice(7)]||[];
       if(key.startsWith('entity_'))return resolved.out[key.slice(7)];
       return read(c,key);
     }
     describeFields(fields,c,resolved){
-      return fields.map(field=>{
+      const T=localize.translator(this._hass);
+      return fields.map(item=>localize.field(T,item)).map(field=>{
         if(!field.name.startsWith('entity_'))return field;
         const key=field.name.slice(7), id=resolved.out[key];
         const manual=Object.hasOwn(c.entities||{},key);
         if((!id||!id.length)&&!manual)return field;
         const unavailable=states(id).some(item=>BAD.has(norm(this._hass.states?.[item]?.state)));
         const mode=manual?(id?'Manual':'Disabled'):'Auto';
-        return {...field,label:field.label+' · '+mode+(unavailable?' · Unavailable':'')};
+        return {...field,label:field.label+' · '+T(mode)+(unavailable?' · '+T('Unavailable'):'')};
       });
     }
     updateDiscovery(c,resolved){
+      const T=localize.translator(this._hass);
       const overrides=[...Object.keys(ROLES),"doors","windows"].filter(key=>Object.hasOwn(c.entities||{},key));
       const restore=this.shadowRoot.querySelector('[data-restore]');
       restore.hidden=this.shadowRoot.querySelector('[data-scope]').hidden=!overrides.length;
@@ -468,8 +470,8 @@
       };
       const status=this.shadowRoot.querySelector('[data-discovery]');
       const missing=resolved.device&&!Object.values(this._hass.entities||{}).some(e=>e.device_id===resolved.device&&!e.disabled_by);
-      const notice=resolved.multiple?'Multiple vehicles available. Choose a device for discovery.':missing?'Selected device unavailable.':'';
-      const manual=overrides.length?'Review manual mappings: '+overrides.join(', '):'';
+      const notice=resolved.multiple?T('Multiple vehicles available. Choose a device for discovery.'):missing?T('Selected device unavailable.'):'';
+      const manual=overrides.length?T('Review manual mappings: {sensors}',{sensors:overrides.join(', ')}):'';
       const message=[notice,manual].filter(Boolean).join(' ');
       if(status.textContent!==message)status.textContent=message;
       status.hidden=!status.textContent;
@@ -484,6 +486,7 @@
     }
     connectedCallback(){this.render();}
     init(){
+      const T=localize.translator(this._hass);
       this.shadowRoot.innerHTML=`<style>
         :host{display:block;} p{color:var(--secondary-text-color,#aaa);font-size:13px;line-height:1.45;margin:8px 0;}
         [data-restore]{font:inherit;color:var(--primary-color,#2675ac);cursor:pointer;background:none;border:1px solid var(--divider-color,#888);border-radius:10px;padding:9px}details{margin-top:10px;padding:12px;border:1px solid var(--divider-color,#8886);border-radius:12px;}
@@ -500,18 +503,18 @@
         .cons-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;}
         .cons-editor button{font:inherit;color:var(--primary-text-color,#eee);background:var(--secondary-background-color,#80808020);border:1px solid var(--divider-color,#8886);border-radius:8px;padding:6px 10px;cursor:pointer;}
         .cons-editor button:disabled{opacity:.45;cursor:default}
-      </style><p>Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.</p><p data-discovery role="status"></p><button type="button" data-restore hidden>Restore Automatic Discovery</button><p data-scope hidden>Clears the listed sensor overrides on this card only.</p>
+      </style><p>${T('Choose a vehicle to discover compatible CarLinko sensors, or select entities manually.')}</p><p data-discovery role="status"></p><button type="button" data-restore hidden>${T('Restore Automatic Discovery')}</button><p data-scope hidden>${T('Clears the listed sensor overrides on this card only.')}</p>
       <ha-form data-section="vehicle"></ha-form>
-      <details open><summary>Range Estimation</summary><ha-form data-section="range"></ha-form></details>
-      <details class="cons-editor"><summary>Consumption Display</summary><p>Choose which consumption readings appear, independently of the calculation source.</p><div class="cons-options"><ha-form data-section="consumption"></ha-form><div class="cons-buttons"><button type="button" data-mode></button></div></div><div class="cons-rows"></div></details>
-      <details><summary>Charging Settings</summary><ha-form data-section="charging"></ha-form></details>
-      <details><summary>Vehicle Appearance</summary><ha-form data-section="model"></ha-form><ha-form data-section="appearance"></ha-form><div data-paint-picker hidden>
+      <details open><summary>${T('Range Estimation')}</summary><ha-form data-section="range"></ha-form></details>
+      <details class="cons-editor"><summary>${T('Consumption Display')}</summary><p>${T('Choose which consumption readings appear, independently of the calculation source.')}</p><div class="cons-options"><ha-form data-section="consumption"></ha-form><div class="cons-buttons"><button type="button" data-mode></button></div></div><div class="cons-rows"></div></details>
+      <details><summary>${T('Charging Settings')}</summary><ha-form data-section="charging"></ha-form></details>
+      <details><summary>${T('Vehicle Appearance')}</summary><ha-form data-section="model"></ha-form><ha-form data-section="appearance"></ha-form><div data-paint-picker hidden>
         <div data-wheel></div><p role="status" data-loading></p>
-        <label>Brightness <input data-brightness type="range" min="0" max="255" step="1"></label>
-        <div class="paint-actions"><span></span><code></code><button type="button">Clear Custom Colour</button></div>
-      </div><ha-form data-section="appearanceOptions"></ha-form><p>Paint colours apply to built-in artwork only. Chery Q preset shades are approximate. Custom images and non-consumption tiles can be configured in YAML.</p></details>
-      <details><summary>Sensor Overrides <span class="count" data-override-count></span></summary><p>Clear a manual selection to resume discovery.</p><ha-form data-section="overrides"></ha-form></details>
-      <details><summary>Diagnostics</summary><ha-form data-section="diagnostics"></ha-form></details>`;
+        <label>${T('Brightness')} <input data-brightness type="range" min="0" max="255" step="1"></label>
+        <div class="paint-actions"><span></span><code></code><button type="button">${T('Clear Custom Colour')}</button></div>
+      </div><ha-form data-section="appearanceOptions"></ha-form><p>${T('Paint colours apply to built-in artwork only. Chery Q preset shades are approximate. Custom images and non-consumption tiles can be configured in YAML.')}</p></details>
+      <details><summary>${T('Sensor Overrides')} <span class="count" data-override-count></span></summary><p>${T('Clear a manual selection to resume discovery.')}</p><ha-form data-section="overrides"></ha-form></details>
+      <details><summary>${T('Diagnostics')}</summary><ha-form data-section="diagnostics"></ha-form></details>`;
       this._picker=this.shadowRoot.querySelector('[data-paint-picker]');
       this._brightness=this._picker.querySelector('[data-brightness]');
       this._picker.querySelector('button').addEventListener('click',()=>{
@@ -555,11 +558,12 @@
       if(hex!==this._config.custom_colour)this.emitConfig({...this._config,custom_colour:hex});
     }
     async loadWheel(){
+      const T=localize.translator(this._hass);
       if(this._loadingWheel||this._wheel)return;
       this._loadingWheel=true;
       const name='ha-hs-color-picker',msg=this._picker.querySelector('[data-loading]');
-      msg.textContent='Loading Home Assistant colour wheel…';
-      const timer=setTimeout(()=>{msg.textContent='Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.';},6000);
+      msg.textContent=T('Loading Home Assistant colour wheel…');
+      const timer=setTimeout(()=>{msg.textContent=T('Colour wheel unavailable. Try opening an RGB light in Home Assistant, or select a preset.');},6000);
       try{
         if(!customElements.get(name)){
           const helpers=await window.loadCardHelpers?.();
@@ -585,7 +589,7 @@
         msg.textContent='';
         this.syncWheel();
       }catch{
-        msg.textContent='Unable to load the Home Assistant colour wheel. You can still select a preset.';
+        msg.textContent=T('Unable to load the Home Assistant colour wheel. You can still select a preset.');
       }finally{clearTimeout(timer);this._loadingWheel=false;}
     }
     syncWheel(){
@@ -626,7 +630,7 @@
         if(!same(form._cardData,data)){form._cardData={...data};form.data=data;}
       }
       const count=OVERRIDES.filter(f=>!cleared(editorValue(c,f.name))).length;
-      this.shadowRoot.querySelector('[data-override-count]').textContent=count?`(${count} configured)`:'';
+      this.shadowRoot.querySelector('[data-override-count]').textContent=count?localize.translator(this._hass)('({count} configured)',{count}):'';
       this.renderConsumption();
     }
     emitConfig(next){
@@ -638,17 +642,17 @@
     renderConsumption(){
       const container=this.shadowRoot.querySelector('.cons-rows'),opts=this.shadowRoot.querySelector('.cons-options');
       if(!container||!opts)return;
-      const c=this._config,explicit=Array.isArray(c.consumption_tiles);
-      opts.querySelector('[data-mode]').textContent=explicit?'Restore automatic consumption display':'Customise consumption tiles';
+      const T=localize.translator(this._hass),c=this._config,explicit=Array.isArray(c.consumption_tiles);
+      opts.querySelector('[data-mode]').textContent=T(explicit?'Restore automatic consumption display':'Customise consumption tiles');
       if(!explicit){if(this._rowCount!==-1)container.replaceChildren();this._rowCount=-1;return;}
       const rows=c.consumption_tiles;
       if(this._rowCount!==rows.length||!container.querySelector('[data-add]')){
         container.replaceChildren();this._rowCount=rows.length;
         rows.forEach((_,i)=>{
           const el=document.createElement('div');el.className='cons-row';
-          el.innerHTML='<ha-form></ha-form><div class="cons-buttons"><button type="button" data-up>Move up</button><button type="button" data-down>Move down</button><button type="button" data-remove>Remove</button></div>';
+          el.innerHTML='<ha-form></ha-form><div class="cons-buttons"><button type="button" data-up>'+T('Move up')+'</button><button type="button" data-down>'+T('Move down')+'</button><button type="button" data-remove>'+T('Remove')+'</button></div>';
           const f=el.querySelector('ha-form');f.computeLabel=x=>x.label||x.name;
-          f.schema=[entity('entity','Consumption sensor','sensor'),textField('name','Tile label'),number('decimals','Decimal places',0,6,1)];
+          f.schema=[entity('entity','Consumption sensor','sensor'),textField('name','Tile label'),number('decimals','Decimal places',0,6,1)].map(item=>localize.field(T,item));
           f.addEventListener('value-changed',e=>{
             e.stopPropagation();const nextRows=this._config.consumption_tiles.map(t=>({...t})),d=e.detail.value||{};
             if(!nextRows[i])return;const row={...nextRows[i]};
@@ -666,7 +670,7 @@
           el.querySelector('[data-up]').disabled=i===0;el.querySelector('[data-down]').disabled=i===rows.length-1;
           container.append(el);
         });
-        const add=document.createElement('button');add.type='button';add.dataset.add='';add.textContent='Add consumption tile';
+        const add=document.createElement('button');add.type='button';add.dataset.add='';add.textContent=T('Add consumption tile');
         add.addEventListener('click',()=>this.emitConfig({...this._config,consumption_tiles:[...this._config.consumption_tiles,{decimals:1}]}));container.append(add);
       }
       const forms=container.querySelectorAll('ha-form');rows.forEach((t,i)=>{
