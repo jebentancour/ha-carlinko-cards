@@ -673,7 +673,7 @@ const spanish = { language: 'es-419', number_format: 'decimal_comma' };
 const localizedHass = (rows, locale = spanish) => {
   const entities = {}, states = {};
   for (const [key, state, unit_of_measurement] of rows) {
-    const domain = /^(door_|ignition|charging$|at_home)/.test(key) ? 'binary_sensor' : /^(window_|liftgate)/.test(key) ? 'cover' :
+    const domain = /^(door_|ignition|charging$|at_home)/.test(key) ? 'binary_sensor' : /^(window_|liftgate|sunroof)/.test(key) ? 'cover' :
       { lock: 'lock', ac: 'climate' }[key] || 'sensor';
     const id = domain + '.' + key;
     entities[id] = { device_id: 'demo', platform: 'carlinko', translation_key: key };
@@ -718,6 +718,26 @@ test('cards follow the user language, number format and custom titles', () => {
   assert.ok(untranslated.html().includes('Vehicle Condition') && untranslated.html().includes('12,6 V'));
   assert.deepEqual([...context.missing], []);
 });
+test('both vehicle cards show the sunroof', () => {
+  const { elements, context } = localizedRuntime();
+  const html = (index, state, config = {}) => {
+    const card = new (elements.get(names[index]))();
+    card.setConfig(config);
+    card.hass = localizedHass(vehicleRows(state ? { sunroof: [state] } : {}), { language: 'en' });
+    return card.shadowRoot.innerHTML.replace(/<style>[\s\S]*?<\/style>/g, '');
+  };
+  assert.match(html(0, 'open'), /data-e="cover\.sunroof"[^>]*>.*?Sunroof Open/);
+  assert.doesNotMatch(html(0, 'closed'), /Sunroof/);
+  assert.match(html(1, 'open'), /class="roof-marker" data-e="cover\.sunroof"/);
+  assert.match(html(1, 'closed'), /Sunroof Closed/);
+  assert.match(html(1, 'unavailable'), /Sunroof Unknown/);
+  assert.doesNotMatch(html(1, 'closed'), /roof-marker/);
+  assert.doesNotMatch(html(1, 'closed', { display: { sunroof: 'warnings' } }), /Sunroof/);
+  assert.doesNotMatch(html(1, 'open', { display: { sunroof: 'hidden' } }), /unroof/);
+  assert.doesNotMatch(html(1, null), /Sunroof/);
+  assert.doesNotMatch(html(1, 'open'), /Window Open/);
+  assert.deepEqual([...context.missing], []);
+});
 test('every card state and editor field has a Spanish translation', async () => {
   const { elements, context } = localizedRuntime();
   const unknown = ['unknown'];
@@ -726,8 +746,8 @@ test('every card state and editor field has a Spanish translation', async () => 
     { charging_connector: ['ac_slow'], charging_status: ['charge_complete'] }, { charging_connector: ['ac_slow'] },
     { charging_connector: ['ac_slow'], charging: unknown, charging_status: unknown }, { charging: unknown, charging_status: unknown },
     { battery: unknown }, { battery: null }, { last_reading: unknown }, { last_reading: ['2020-01-01T00:00:00Z'] },
-    { lock: ['unlocked'], liftgate: ['open'], ac: ['cool'], door_front_left: ['on'], window_front_left: ['open'], window_rear_left: ['open'] },
-    { lock: unknown, liftgate: unknown, ac: ['off'], volt12: unknown, door_front_left: unknown, window_front_left: unknown },
+    { lock: ['unlocked'], liftgate: ['open'], sunroof: ['open'], ac: ['cool'], door_front_left: ['on'], window_front_left: ['open'], window_rear_left: ['open'] },
+    { lock: unknown, liftgate: unknown, sunroof: unknown, ac: ['off'], volt12: unknown, door_front_left: unknown, window_front_left: unknown },
     ...['normal', 'insufficient', 'incompatible', 'under_inflated', 'unknown'].map(state =>
       Object.fromEntries(wheels.flatMap(wheel => [['tyre_' + wheel + '_pressure', null], ['tyre_' + wheel + '_state', [state]]])))];
   for (const changes of scenarios) {

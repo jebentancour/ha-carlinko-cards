@@ -33,7 +33,7 @@ Set `unknown_location_scene` to `home` or `away` to show that artwork when the l
 
 ## Appearance and warnings
 
-Set paint under **Vehicle Appearance**, including a custom colour with the native Home Assistant colour wheel. Clearing it restores the saved preset. YAML uses `vehicle_colour` and quoted `custom_colour` hex. Day and night follow `sun.sun`. For another vehicle use `image_pack: none`, `show_image: false` or local replacement images under `images`. Optional lock, boot, door, window, climate and last-reading entities provide condition and stale telemetry warnings. Explicit null entity overrides disable the corresponding discovery.
+Set paint under **Vehicle Appearance**, including a custom colour with the native Home Assistant colour wheel. Clearing it restores the saved preset. YAML uses `vehicle_colour` and quoted `custom_colour` hex. Day and night follow `sun.sun`. For another vehicle use `image_pack: none`, `show_image: false` or local replacement images under `images`. Optional lock, boot, door, window, sunroof, climate and last-reading entities provide condition and stale telemetry warnings. Explicit null entity overrides disable the corresponding discovery.
 
 Use **Sensor Overrides** to map vehicle readings. In **Diagnostics**, choose **Show last reading** and set a stale warning threshold in minutes. A value of zero disables the warning.
 
@@ -70,7 +70,7 @@ Use `entities.charge_remaining` for positive time remaining under 48 hours. Read
 
 ### Entities, appearance and display
 
-- `device` (or legacy `device_id`) is optional. A unique discoverable device can be selected automatically. In `entities`, valid discovery overrides are `battery`, `range`, `consumption`, `energy_left`, `charge_power`, `charge_remaining`, `connector`, `charging`, `charging_status`, `plugged_in`, `at_home`, `speed`, `moving`, `ignition`, `hv_state`, `odometer`, `last_reading`, `lock`, `boot`, `air_con`, and the `doors` and `windows` lists. Explicit null suppresses discovery for that input.
+- `device` (or legacy `device_id`) is optional. A unique discoverable device can be selected automatically. In `entities`, valid discovery overrides are `battery`, `range`, `consumption`, `energy_left`, `charge_power`, `charge_remaining`, `connector`, `charging`, `charging_status`, `plugged_in`, `at_home`, `speed`, `moving`, `ignition`, `hv_state`, `odometer`, `last_reading`, `lock`, `boot`, `sunroof`, `air_con`, and the `doors` and `windows` lists. Explicit null suppresses discovery for that input.
 - `location`, `range_entity`, `charger_power`, `volts`, `amps`, `charged`, `charge_target`, `message` and `toggle` accept top-level entity IDs or overrides inside `entities`. `location_on_means_home` defaults to true. `toggle_name` defaults to the entity name or **Switch**. The control calls Home Assistant turn-on/off services.
 - With Chery Q selected, `vehicle_colour` defaults to `cream`. Also accepts `purple`, `silver`, `white`, `grey`, `black`, `blue`, `green` and `custom`. Specify `custom_colour` with a quoted six-digit hex value. The editor stores the prior standard colour in `colour_preset`. The original is the fallback on clearing a custom colour without a stored preset.
 - `images` maps local `/local/` or `/media/` URLs to `default`, or the scene keys `car`, `town`, `road`, `plug`, `fast`, `public-ac` with optional `-day` / `-night` suffixes. Day/night overrides win over the scene key, then the default. Set `image_pack: none` to suppress bundled art or `show_image: false` to hide it all.

@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { bundleUrl, openDistPage } = require('./dist-page.cjs');
 
 const icons = {};
-for (const name of ['refresh', 'car-door', 'car-door-lock', 'car-back', 'lock-open-variant', 'fan', 'lock', 'map-marker']) {
+for (const name of ['refresh', 'car-door', 'car-door-lock', 'car-back', 'window-open-variant', 'lock-open-variant', 'fan', 'lock', 'map-marker']) {
   icons[name] = readFileSync(process.env.MDI_DIR + '/' + name + '.svg', 'utf8');
 }
 const jaecoo = process.argv.includes('--jaecoo');

@@ -31,6 +31,7 @@ const vehicleDiscovery = (() => {
     last_reading: role(sensor, ['last_reading', 'last_update', 'last_updated']),
     lock: role(['lock', 'binary_sensor', 'sensor'], ['lock', 'door_lock', 'central_lock', 'vehicle_lock', 'lock_status']),
     boot: role(opening, ['liftgate', 'boot', 'trunk', 'tailgate', 'boot_open', 'trunk_open']),
+    sunroof: role(opening, ['sunroof', 'sun_roof', 'moonroof', 'sunroof_open']),
     climate: role(['climate', 'binary_sensor', 'switch', 'sensor'], ['climate', 'ac', 'air_con', 'air_conditioning', 'ac_compressor']),
     voltage: role(sensor, ['volt12', '12v_battery', 'battery_12v_voltage', '12v_battery_voltage', 'auxiliary_battery_voltage', 'battery_voltage', '12v_voltage', 'aux_battery_voltage', 'low_voltage_battery', 'low_voltage_battery_voltage', 'battery_12v']),
     doors: role(opening, ['door', 'doors', 'door_open', 'doors_open']),

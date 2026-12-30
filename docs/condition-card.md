@@ -2,7 +2,7 @@
 
 **Card Title** (`name`) defaults to **Vehicle Condition**. **Show Card Title** (`show_title`) defaults to `true`. A custom title survives toggling visibility. See [device selection and overrides](../README.md#device-selection-and-overrides) for automatic assignment, saved devices and **Restore Automatic Discovery**.
 
-Use `custom:chery-condition-card`. Choose a CarLinko device or manually map sensors in the visual editor. There are no required sensors. Supply tyre pressure and temperature for each position, with optional lock, boot, door, window, climate, auxiliary voltage, location and last-reading inputs. Unconfigured or unavailable values appear as unknown.
+Use `custom:chery-condition-card`. Choose a CarLinko device or manually map sensors in the visual editor. There are no required sensors. Supply tyre pressure and temperature for each position, with optional lock, boot, door, window, sunroof, climate, auxiliary voltage, location and last-reading inputs. Unconfigured or unavailable values appear as unknown.
 
 The Chery Q EV and Jaecoo J5 EV top-down scenes support automatic driveway lighting based on `sun.sun`, explicit day or night, and studio (`background: auto|day|night|studio`). Select preset or custom paint in **Vehicle Appearance**. The native colour picker adjusts paint without controlling a light entity. Reflections and shadows vary by scene.
 
@@ -23,11 +23,11 @@ Pressure display supports bar, kPa and psi. Temperature display supports °C and
 | `show_location` | false. Enable to display the configured location. |
 | `stale_after_minutes` | 0 disables warnings. Otherwise compares last-reading timestamp with the current time. |
 
-Under `entities`, use `lock`, `boot`, `climate`, `location`, `voltage`, `last_reading`, aggregate `doors`/ `windows`, or four position-specific keys per group. Combine `pressure_`, `temperature_`, `door_`, or `window_` with `front_left`, `front_right`, `rear_left`, `rear_right`. An explicit override wins over discovery.
+Under `entities`, use `lock`, `boot`, `sunroof`, `climate`, `location`, `voltage`, `last_reading`, aggregate `doors`/ `windows`, or four position-specific keys per group. Combine `pressure_`, `temperature_`, `door_`, or `window_` with `front_left`, `front_right`, `rear_left`, `rear_right`. An explicit override wins over discovery.
 
 Cars with indirect tyre monitoring show a status for each wheel. Discovery uses it when no pressure entity is available, or map `tyre_state_front_left`, `tyre_state_front_right`, `tyre_state_rear_left` and `tyre_state_rear_right`. Recognised states are `normal`, `insufficient`, `incompatible` and `under_inflated`. The status follows the `pressure` display setting.
 
-Under `display`, choose `always`, `warnings` or `hidden` for `pressure`, `temperature`, `doors`, `windows`, `lock`, `boot`, `climate`, `voltage` or `diagnostics`. Climate defaults to `warnings`, and all other groups default to `always`. Position markers appear only for open conditions and respect their group's hidden setting.
+Under `display`, choose `always`, `warnings` or `hidden` for `pressure`, `temperature`, `doors`, `windows`, `sunroof`, `lock`, `boot`, `climate`, `voltage` or `diagnostics`. Climate defaults to `warnings`, and all other groups default to `always`. The sunroof appears only when a sunroof entity is found or configured. Position markers appear only for open conditions and respect their group's hidden setting.
 
 Thresholds are optional and use canonical units even when the display uses other units.
 

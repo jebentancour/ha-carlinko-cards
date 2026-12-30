@@ -75,7 +75,7 @@ For another vehicle, use [your own Vehicle Card images](#using-your-own-vehicle-
 
 **Charging.** An active charge differs from a connected cable. Use charging, connector and status sources with optional scoped AC wallbox verification or power fallback. The card can show wall power with voltage/current, vehicle power, or battery power estimated from usable capacity, target SOC and time remaining. It can display estimated Range Added per hour, Ready at and eligible session energy. These stat labels can be customised.
 
-**Location and warnings.** Use BLE home/away or a custom location entity with configurable binary polarity. Show door, window and boot warnings, unlocked and climate status, last reading and stale data. Add a custom message, generic entity tiles, and an optional on/off switch.
+**Location and warnings.** Use BLE home/away or a custom location entity with configurable binary polarity. Show door, window, sunroof and boot warnings, unlocked and climate status, last reading and stale data. Add a custom message, generic entity tiles, and an optional on/off switch.
 
 [Vehicle settings, status colours and examples](docs/vehicle-card.md)
 
@@ -98,8 +98,8 @@ Both models offer a studio view and a driveway that follows daylight or stays in
 </p>
 
 - Monitor all four tyres in bar, kPa or psi and °C or °F. Set low/high pressure and high-temperature warning and critical thresholds.
-- View position-specific door/window warning markers and aggregate condition, boot, lock, climate, 12 V, optional location and last reading. Voltage has configurable warning and critical thresholds.
-- Choose always, warnings-only or hidden for individual display groups. Door and window warnings appear as markers on the top-down view.
+- View position-specific door/window warning markers and aggregate condition, sunroof, boot, lock, climate, 12 V, optional location and last reading. Voltage has configurable warning and critical thresholds.
+- Choose always, warnings-only or hidden for individual display groups. Door, window and sunroof warnings appear as markers on the top-down view.
 
 [Condition settings and thresholds](docs/condition-card.md)
 

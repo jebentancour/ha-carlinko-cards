@@ -13,7 +13,7 @@
   const ROLES={battery:'battery',range:'range',consumption:'consumption',energy_left:'energy_left',charge_power:'charge_power',
     charge_remaining:'charge_remaining',connector:'connector',charging:'charging',charging_status:'charging_status',plugged_in:'plugged_in',
     at_home:'at_home',speed:'speed',moving:'moving',ignition:'ignition',hv_state:'hv_state',odometer:'odometer',last_reading:'last_reading',
-    lock:'lock',boot:'boot',air_con:'climate'};
+    lock:'lock',boot:'boot',sunroof:'sunroof',air_con:'climate'};
   const DOORS=['doors','door_driver','door_passenger',...vehicleDiscovery.positions.map(p=>'door_'+p)];
   const WINDOWS=['windows',...vehicleDiscovery.positions.map(p=>'window_'+p)];
   const OPTIONS=['charger_power','volts','amps','charged','message','toggle','location','range_entity','charge_target'];
@@ -224,6 +224,7 @@
       const chips=[],door=this._doors.find(x=>this.isOpen(x)),win=this._windows.find(x=>this.isOpen(x));
       if(door)chips.push(chip(door,T('Door Open'),'mdi:car-door'));
       if(win)chips.push(chip(win,T('Window Open'),'mdi:car-door'));
+      if(this.isOpen(E.sunroof))chips.push(chip(E.sunroof,T('Sunroof Open'),'mdi:window-open-variant'));
       if(this.isOpen(E.boot))chips.push(chip(E.boot,T('Boot Open'),'mdi:car-back'));
       if(this.isOpen(E.lock))chips.push(chip(E.lock,T('Unlocked'),'mdi:lock-open-variant'));
       if(this.ok('air_con')&&!['off','idle','on_hold'].includes(norm(this.value('air_con')))&&norm(this.state(E.air_con)?.attributes?.hvac_action)!=='idle')chips.push(chip(E.air_con,T('Climate On'),'mdi:fan'));
@@ -379,6 +380,7 @@
     entity('entity_hv_state','HV State'),
     entity('entity_lock','Lock Status'),
     entity('entity_boot','Boot Status'),
+    entity('entity_sunroof','Sunroof'),
     entity('entity_air_con','Climate'),
     ...['doors','windows'].map(key=>({name:'entity_'+key,label:key==='doors'?'Doors':'Windows',selector:{entity:{multiple:true}}})),
     entity('entity_last_reading','Last Reading Timestamp','sensor')
